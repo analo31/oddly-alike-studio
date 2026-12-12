@@ -1,4 +1,4 @@
-# ================= СТУДИЯ: ВЫПУСК 7 «What Happens to Your Body When You Don't Sleep for 7 Days» — версия «ДЖОН» =================
+# ================= СТУДИЯ: ВЫПУСК 7 «What Happens to Your Body When You Don't Sleep for 7 Days» — версия «ДЖОН v2» (10 минут) =================
 # Стиль: анимированные бумажные силуэты (сцены-истории, один акцентный цвет) + графика Manim на тёплой бумажной стене + немного Pixabay + ведущий (хромакей FFmpeg) + голос Orpheus «leo».
 # Контроль качества: нейросеть Qwen2.5-VL смотрит каждую вставку стока, каждую 3D-сцену и каждый кадр лица ведущего; плохое заменяется. Отчёт: qa_report.csv
 # Kaggle: Accelerator → GPU T4 x2, Internet On. Input: host-voxel (кадры ведущего A0.png…). Ключ Pixabay — в Add-ons → Secrets (PIXABAY_KEY).
@@ -1816,7 +1816,7 @@ def tpl_bac(sc, z, w, label=None, upto=17, val="0.05%"):
 
 def tpl_bars(sc, z, w, label=None, a="SLEPT", b="NO SLEEP", va=1.0, vb=1.6, big="+60%", what="AMYGDALA (BRAIN'S ALARM)"):
     lab6(sc, z, w, label)
-    base = z + DOWN*2.0; bw = min(1.5, w*0.2); hmax = 3.4; gap = min(2.6, w*0.3)
+    base = z + DOWN*2.0; bw = min(1.5, w*0.2); hmax = 2.4; gap = min(2.6, w*0.3)      # столбики ниже — «+60%» не налезает на подпись
     mx = max(va, vb)
     def bar(v, x, col, name):
         r = Rectangle(width=bw, height=0.02, fill_color=col, fill_opacity=1, stroke_width=0).move_to(base + RIGHT*x, aligned_edge=DOWN)
@@ -1950,6 +1950,76 @@ def tpl_glymph(sc, z, w, label=None, mode="clean"):
         sc.play(LaggedStart(*[FadeIn(j_, scale=2) for j_ in junk], lag_ratio=0.08), run_time=2.2)
         sc.play(FadeIn(fit(T("NO NIGHT SHIFT · IT PILES UP", 34, CORAL, MEDIUM), w*0.85).move_to(z + DOWN*2.1), shift=UP*0.2), run_time=0.4)
 
+
+# ======================= ГРАФИКИ ВЫПУСКА 7 v2 (лёгкие пояснения рядом с ведущим) =======================
+def tpl_dopamine(sc, z, w, label=None, flag=False):
+    """система награды: столбик дофамина растёт; flag=True — рядом поднимается красный флажок «ошибки не замечаешь»"""
+    lab6(sc, z, w, label)
+    s = min(1.0, w/7.0); c = z + DOWN*0.25 + LEFT*1.3*s
+    tube = RoundedRectangle(corner_radius=0.32*s, width=0.95*s, height=3.4*s, stroke_color=CREAM, stroke_width=6).move_to(c)
+    tr = ValueTracker(0.12)
+    fill = always_redraw(lambda: RoundedRectangle(corner_radius=0.22*s, width=0.66*s, height=max(0.05, 3.1*s*tr.get_value()), fill_color=YEL, fill_opacity=1, stroke_width=0)
+                         .move_to(tube.get_bottom() + UP*0.15*s, aligned_edge=DOWN))
+    name = fit(T("DOPAMINE", 28, CREAM, MEDIUM), 2.4*s).next_to(tube, DOWN, buff=0.22)
+    sc.play(Create(tube), FadeIn(name), run_time=0.5); sc.add(fill)
+    ar = Arrow(c + RIGHT*1.0*s + DOWN*1.1*s, c + RIGHT*1.0*s + UP*1.3*s, buff=0, color=YEL, stroke_width=10, max_tip_length_to_length_ratio=0.18)
+    sc.play(tr.animate.set_value(0.93), GrowArrow(ar), run_time=1.5, rate_func=rate_functions.ease_out_cubic)
+    if not flag:
+        words = VGroup(*[fit(T(t_, 30, c_, MEDIUM), 2.6*s) for t_, c_ in (("IMPULSIVE", YEL), ("EXCITED", YEL), ("RISKY", CORAL))])
+        words.arrange(DOWN, buff=0.3, aligned_edge=LEFT).next_to(ar, RIGHT, buff=0.35)
+        sc.play(LaggedStart(*[FadeIn(x_, shift=RIGHT*0.2) for x_ in words], lag_ratio=0.35), run_time=1.0)
+    else:
+        base = c + RIGHT*1.9*s + DOWN*1.5*s
+        pole = Line(base, base + UP*3.0*s, color=CREAM, stroke_width=7)
+        fl = Polygon(base + UP*3.0*s, base + UP*3.0*s + RIGHT*1.3*s + DOWN*0.35*s, base + UP*2.3*s, fill_color=CORAL, fill_opacity=1, stroke_width=0)
+        sc.play(Create(pole), run_time=0.4); sc.play(FadeIn(fl, scale=0.4), run_time=0.4)
+        sc.play(fl.animate.stretch(0.85, 0, about_point=base + UP*3.0*s), run_time=0.35, rate_func=there_and_back)
+        sc.play(fl.animate.stretch(0.85, 0, about_point=base + UP*3.0*s), run_time=0.35, rate_func=there_and_back)
+
+def tpl_hormones(sc, z, w, label=None):
+    """гормоны голода: ГРЕЛИН («я голоден») растёт, ЛЕПТИН («я сыт») падает — исследование Spiegel 2004: +28% / −18%"""
+    lab6(sc, z, w, label)
+    base = z + DOWN*1.75; bw = min(1.35, w*0.2); gap = min(2.5, w*0.36); h0 = 1.6
+    def bar(x, col):
+        return Rectangle(width=bw, height=h0, fill_color=col, fill_opacity=1, stroke_width=0).move_to(base + RIGHT*x, aligned_edge=DOWN)
+    ra, rb = bar(-gap/2, CORAL), bar(gap/2, TEAL)
+    na = VGroup(fit(T("GHRELIN", 26, CREAM, MEDIUM), bw*1.9), fit(T("\"I'M HUNGRY\"", 20, GREY_B, MEDIUM), bw*1.9)).arrange(DOWN, buff=0.08).next_to(base + LEFT*gap/2, DOWN, buff=0.18)
+    nb = VGroup(fit(T("LEPTIN", 26, CREAM, MEDIUM), bw*1.9), fit(T("\"I'M FULL\"", 20, GREY_B, MEDIUM), bw*1.9)).arrange(DOWN, buff=0.08).next_to(base + RIGHT*gap/2, DOWN, buff=0.18)
+    ln = DashedLine(base + LEFT*(gap/2 + bw*0.8) + UP*h0, base + RIGHT*(gap/2 + bw*0.8) + UP*h0, color=GREY_B, stroke_width=3, dash_length=0.1)
+    sc.play(FadeIn(ra), FadeIn(rb), FadeIn(na), FadeIn(nb), Create(ln), run_time=0.6)
+    sc.play(ra.animate.stretch_to_fit_height(h0*1.28).move_to(base + LEFT*gap/2, aligned_edge=DOWN),
+            rb.animate.stretch_to_fit_height(h0*0.82).move_to(base + RIGHT*gap/2, aligned_edge=DOWN), run_time=1.2, rate_func=rate_functions.ease_out_back)
+    ta = fit(T("+28%", 54, CORAL), bw*1.6).next_to(ra, UP, buff=0.15); tb = fit(T("−18%", 54, TEAL), bw*1.6).next_to(rb, UP, buff=0.15)
+    aa = Arrow(ta.get_right() + RIGHT*0.1 + DOWN*0.2, ta.get_right() + RIGHT*0.1 + UP*0.45, buff=0, color=CORAL, stroke_width=8)
+    ab = Arrow(tb.get_right() + RIGHT*0.1 + UP*0.2, tb.get_right() + RIGHT*0.1 + DOWN*0.45, buff=0, color=TEAL, stroke_width=8)
+    sc.play(FadeIn(ta, scale=1.4), FadeIn(tb, scale=1.4), GrowArrow(aa), GrowArrow(ab), run_time=0.6)
+
+def tpl_reality(sc, z, w, label=None, merged=False):
+    """два круга — REAL и DREAM — съезжаются и перемешиваются: граница реальности плывёт"""
+    lab6(sc, z, w, label)
+    s = min(1.0, w/6.5); r = 1.25*s; c = z + DOWN*0.3
+    a = Circle(radius=r, fill_color=TEAL, fill_opacity=0.55, stroke_color=TEAL, stroke_width=5).move_to(c + LEFT*1.6*s)
+    b = Circle(radius=r, fill_color=PURP, fill_opacity=0.55, stroke_color=PURP, stroke_width=5).move_to(c + RIGHT*1.6*s)
+    ta = fit(T("REAL", 34, WHITE), 1.8*s).move_to(a); tb = fit(T("DREAM", 34, WHITE), 1.8*s).move_to(b)
+    sc.play(FadeIn(a, scale=0.6), FadeIn(b, scale=0.6), FadeIn(ta), FadeIn(tb), run_time=0.6)
+    d = 1.15*s if not merged else 1.45*s
+    sc.play(VGroup(a, ta).animate.shift(RIGHT*d), VGroup(b, tb).animate.shift(LEFT*d), run_time=1.6, rate_func=rate_functions.ease_in_out_sine)
+    q = fit(T("?", 90, YEL), 0.8).move_to(c)
+    sc.play(FadeIn(q, scale=1.8), run_time=0.4)
+    if merged:
+        for _ in range(2): sc.play(Wiggle(VGroup(a, b), scale_value=1.04, rotation_angle=0.03*TAU), run_time=0.7)
+
+def tpl_fiction(sc, z, w, label=None):
+    """честная оговорка: Джон выдуман, факты — настоящие"""
+    lab6(sc, z, w, label)
+    s = min(1.0, w/6.5)
+    p = person_icon(1.1*s, CREAM).move_to(z + UP*1.0 + LEFT*1.9*s)
+    t1 = fit(T("JOHN = FICTION", 46, CREAM), w*0.6).next_to(p, RIGHT, buff=0.35)
+    ck = VMobject(stroke_color=YEL, stroke_width=12).set_points_as_corners([LEFT*0.35 + UP*0.02, DOWN*0.3, RIGHT*0.5 + UP*0.45]).scale(s).move_to(z + DOWN*0.8 + LEFT*1.9*s)
+    t2 = fit(T("EVERY FACT = REAL RESEARCH", 46, YEL), w*0.62).next_to(ck, RIGHT, buff=0.35)
+    sc.play(FadeIn(p, shift=UP*0.2), FadeIn(t1, shift=RIGHT*0.2), run_time=0.6)
+    sc.play(Create(ck), FadeIn(t2, shift=RIGHT*0.2), run_time=0.7)
+
 def tpl_blank(sc, z, w, label=None):
     sc.wait(0.2)
 
@@ -1965,60 +2035,94 @@ QC = lambda n, text: ("qcard", dict(n=n, text=text))
 X_ = lambda scene, label=None, **k: ("b3d", dict(scene=scene, label=label, **k))
 S_ = lambda scene, label=None, fb=None: ("b3d", dict(scene="sil_" + scene, label=label, fb=fb))   # бумажные силуэты (анимация в браузере)
 WK = lambda hour, label=None, frm=None, day_text=None: ("week", dict(hour=hour, label=label, frm=frm, day_text=day_text))
-H_ = lambda: ("blank", dict())                                                                  # крупный план ведущего на чистом фоне
+G_ = lambda kind, **k: (kind, dict(k))                                                         # график Manim, ведущий стоит справа
 _RAW = [
-# ---- ХУК: 3 часа ночи, третьи сутки ----
-("It's 3 a.m. This is John. And right now John is having a pretty deep conversation… with a coffee machine.", "sly", 0, "idle", S_("coffee"), 70),
-("The coffee machine isn't answering. John hasn't slept in three days. And he's planning to go for seven.", "serious", 1, "close", H_(), 70),
-("So what actually happens to a body that just… stops sleeping? Let's rewind to Monday.", "thinking", 1, "close", H_(), 70),
+# ---- ХУК ----
+("It's 3 a.m. on a Wednesday, and John is asking a coffee machine for advice.", "sly", 0, "idle", S_("coffee"), 70),
+("He's not joking. He's whispering to it. And he's waiting for an answer.", "neutral", 0, "idle", S_("coffee"), 70),
+("John hasn't slept in seventy hours. And if he can stay awake for four more days, he wins five thousand dollars.", "serious", 1, "nod", G_("week", hour=70, frm=0, label="$5,000 · 168 HOURS"), 70),
+("By the end of this video, you'll know exactly what those seven days do to a human body. And honestly? You'll probably go to bed early tonight.", "sly", 1, "lean", R_("city night lights timelapse"), 70),
+("But first, let's go back to Monday. Back when John still thought this was a great idea.", "neutral", 0, "idle", S_("photo"), 70),
+"---",
+# ---- ЗАВЯЗКА ----
+("John is thirty-four. He runs dispatch for a delivery company in Phoenix, Arizona. Forty trucks, two phones, and one headset that never comes off.", "neutral", 0, "idle", R_("phoenix arizona city"), 0),
+("He's also a dad. His daughter Mia turns eight on Sunday.", "calm", 0, "idle", S_("photo"), 0),
+("And there's this one bike in a shop window. Bright red, with a little basket. She's been pressing her nose against that glass since spring.", "calm", 0, "idle", S_("bikewindow"), 0),
+("It costs four hundred and eighty dollars. John has sixty-two.", "serious", 0, "idle", S_("bikewindow"), 0),
+("So when the guys at work start joking about who could stay awake the longest, and the joke turns into a pool — a hundred bucks from every driver, five thousand dollars to anyone who makes it a full week without sleep — John doesn't laugh.", "neutral", 0, "idle", S_("bet"), 0),
+("John raises his hand. A hundred and sixty-eight hours. How hard can it be?", "sly", 1, "nod", G_("week", hour=168, frm=0, label="168 HOURS"), 0),
 "---",
 # ---- ДЕНЬ 1 ----
-("John's 34. He runs dispatch for a delivery company in Phoenix.", "neutral", 0, "idle", R_("phoenix arizona city"), 0),
-("Trucks, phones, a hundred things at once.", "neutral", 0, "idle", S_("dispatch"), 0),
-("On Monday his coworkers bet him five hundred bucks he can't stay awake for a week. John laughs. \"Easy. I've pulled all-nighters before.\"", "sly", 0, "idle", S_("bet"), 3),
-("By the evening he's been up for seventeen hours. He feels fine. But get this — his reaction time is already about as slow as someone who's had a couple of drinks.", "thinking", 0, "idle", S_("redlight"), 17),
-("He's not tired-tired yet. He's just a little bit… drunk. Without the fun part.", "sly", 1, "close", H_(), 17),
+("Monday, 8 a.m. Hour zero. And here's the thing nobody warns you about: the first day feels amazing.", "happy", 0, "idle", S_("euphoria"), 0),
+("By the afternoon John has cleared a backlog that's been sitting there for a month. He's funny. He's fast. He feels like he's running on rocket fuel.", "happy", 0, "idle", S_("euphoria"), 8),
+("And that's not just in his head. Well, it is — literally. When you skip sleep, your brain's reward system starts pumping out dopamine. People get more impulsive, more excited, more willing to take risks. It's a high.", "thinking", 1, "nod", G_("dopamine", label="REWARD SYSTEM"), 10),
+("And that should be the first red flag. Because a brain that feels great is a brain that's stopped noticing its own mistakes.", "serious", 1, "lean", G_("dopamine", label="MISTAKES: UNNOTICED", flag=True), 12),
+("At 1 a.m., seventeen hours in, John drives home for a shower. The light turns red. He brakes half a second late, just a little too far over the line.", "serious", 0, "idle", S_("redlight"), 17),
+("Researchers in Australia tested this. After seventeen hours awake, people's reaction time and coordination looked like someone with a blood alcohol level of zero point zero five percent. In a lot of countries, that's already too drunk to drive.", "thinking", 1, "nod", G_("bac", upto=17, val="0.05%", label="17 HOURS AWAKE"), 17),
+("John hasn't had a single drink. He's just tipsy. On nothing.", "sly", 1, "lean", R_("night driving car city"), 17),
 "---",
 # ---- ДЕНЬ 2 ----
-("Tuesday morning. Twenty-four hours awake. Now John's brain works like he's legally drunk. Not tipsy. Drunk.", "serious", 0, "idle", S_("cups"), 24),
-("A coworker drops a stapler and John nearly bites his head off. That's not him being a jerk.", "surprised", 0, "idle", S_("stapler"), 28),
-("Deep in the brain there's a little alarm. One sleepless night makes it fire about sixty percent harder. And the calm part that usually says \"relax, it's just a stapler\"? It's not picking up the phone.", "thinking", 0, "idle", S_("alarm7"), 30),
-("And he's starving. Not for salad, obviously. His body's hunger signals are all over the place, and it wants sugar and fat, right now.", "sly", 0, "idle", S_("vending"), 34),
+("Tuesday morning. Twenty-four hours. Now the same tests look like zero point one percent. That's legally drunk in every U.S. state.", "serious", 1, "nod", G_("bac", upto=24, val="0.10%", label="24 HOURS AWAKE"), 24),
+("The rocket fuel is gone. John is on his third coffee before nine, and it's doing nothing.", "neutral", 0, "idle", S_("cups"), 25),
+("Then one of the drivers drops a stapler next to his desk. And John — nice, easygoing John — screams at him. In front of everyone.", "surprised", 0, "idle", S_("stapler"), 28),
+("Here's what happened inside his head. Deep in your brain there's an alarm called the amygdala. Its job is to spot danger.", "thinking", 0, "idle", S_("alarm7"), 28),
+("In a famous experiment at UC Berkeley, people who'd skipped one night of sleep looked at upsetting pictures, and their alarm fired about sixty percent harder than in people who had slept.", "serious", 1, "nod", G_("bars", label="ONE NIGHT WITHOUT SLEEP"), 29),
+("Normally, the front of your brain calms the alarm down. Relax, it's a stapler. But without sleep, those two parts stop talking. The alarm rings, and nobody picks up.", "thinking", 0, "idle", S_("alarm7"), 30),
+("That evening, Mia calls. She wants to tell him about her spelling test. He snaps at her — not now, sweetie — and hangs up. He stares at the phone for a long time after that.", "serious", 0, "idle", S_("miacall"), 34),
+("Then he eats two chocolate bars and a bag of chips he doesn't even like.", "neutral", 0, "idle", S_("vending"), 36),
+("That's not weakness. After a short night, ghrelin, the hormone that says I'm hungry, goes up. Leptin, the one that says I'm full, goes down. In one study, people's cravings for sweet, salty, starchy food jumped by about a third. A tired brain wants the fastest fuel it can find.", "thinking", 1, "nod", G_("hormones", label="AFTER A SHORT NIGHT"), 38),
 "---",
 # ---- ДЕНЬ 3 ----
-("Wednesday. Forty-eight hours. John starts losing seconds.", "serious", 0, "idle", S_("blackout"), 48),
-("His brain is so desperate for sleep it just takes it. Tiny naps, a few seconds long, with his eyes wide open. He doesn't even notice.", "thinking", 1, "close", H_(), 50),
-("At work that means a truck sent to the wrong side of town.", "neutral", 0, "idle", S_("route"), 55),
-("On the highway, that's a lot scarier.", "serious", 0, "idle", S_("car"), 60),
-("And that's how we got to 3 a.m. and the coffee machine.", "sly", 0, "idle", S_("coffee"), 70),
+("Wednesday. Forty-eight hours. John starts losing time. He's looking at his screen. And then he's looking at his screen, and the clock says three seconds have passed that he doesn't remember.", "serious", 0, "idle", S_("blackout"), 48),
+("Those are microsleeps. Parts of your brain switch off for a second or two, even with your eyes wide open. You don't feel them, and you can't stop them.", "thinking", 1, "nod", G_("micro", label="MICROSLEEP"), 50),
+("At work, that's how a truck full of medical supplies ends up on the wrong side of town.", "neutral", 0, "idle", S_("route"), 54),
+("On the highway, two seconds of that at sixty miles an hour is the length of a football field, with nobody driving.", "serious", 0, "idle", S_("car"), 58),
+("Drowsy drivers cause tens of thousands of crashes in America every year.", "serious", 1, "idle", R_("highway night traffic"), 60),
+("And there's something else going on that John can't feel at all. Your brain has a cleaning crew. When you sleep, the spaces between your brain cells open up, and fluid washes out the waste that piled up during the day, including proteins linked to Alzheimer's.", "thinking", 1, "nod", G_("glymph", label="THE NIGHT CLEANING CREW", mode="clean"), 62),
+("Think of a city where the garbage trucks only run at night. Now take away the nights.", "neutral", 1, "idle", R_("garbage truck night"), 64),
+("After two nights, the trash on John's streets is piling up.", "serious", 1, "lean", G_("glymph", label="DAY 3", mode="pile"), 66),
+("And that's how we got to 3 a.m., and the coffee machine.", "sly", 0, "idle", S_("coffee"), 70),
 "---",
 # ---- ДЕНЬ 4 ----
-("Thursday. Seventy-two hours. The walls start breathing. John knows the carpet isn't moving. He's pretty sure. But it really, really looks like it is.", "surprised", 0, "idle", S_("walls"), 72),
-("This isn't just John. Back in 1959, a radio DJ named Peter Tripp stayed awake for over two hundred hours for charity — live, on air.", "neutral", 0, "idle", S_("tripp", "PETER TRIPP · 1959"), 80),
-("A few days in, he started seeing things that weren't there. At one point he was convinced a desk drawer was on fire.", "surprised", 0, "idle", S_("drawer"), 84),
+("Thursday. Seventy-two hours. The pattern on John's wallpaper starts to breathe. The carpet crawls. He knows it isn't real. He's mostly sure.", "surprised", 0, "idle", S_("walls"), 72),
+("This is where sleep loss stops being tiredness and turns into something else.", "serious", 1, "lean", G_("reality", label="REAL OR NOT?"), 74),
+("In 1959, a New York radio DJ named Peter Tripp tried to stay awake for two hundred hours for charity, broadcasting live from a glass booth in Times Square.", "neutral", 0, "idle", S_("tripp", "PETER TRIPP · 1959"), 78),
+("A few days in, he opened a drawer and saw it burst into flames. There was no fire.", "surprised", 0, "idle", S_("drawer"), 82),
+("He saw mice and kittens running across the studio. He found spiders in his shoes.", "surprised", 1, "idle", R_("kittens playing"), 84),
+("And near the end, when a doctor in a dark suit walked in, Tripp became convinced the man was an undertaker who'd come to bury him alive.", "serious", 0, "idle", S_("undertaker"), 88),
+("He made it to two hundred and one hours. To be fair, doctors were also giving him stimulants by then, and they probably made it worse.", "thinking", 1, "nod", R_("times square new york night"), 90),
 "---",
 # ---- ДЕНЬ 5 ----
-("Friday. Ninety-six hours. Now it's not just the walls. It's John.", "serious", 0, "idle", S_("mirror"), 96),
-("He forgets words halfway through a sentence. He gets suspicious of people for no reason. Doctors who've studied this say that by around day five, it can start to look a lot like psychosis.", "serious", 1, "close", H_(), 100),
-("In 1964 a high school kid named Randy Gardner went eleven days without sleep for a science fair. Near the end, he couldn't do simple math in his head.", "neutral", 0, "idle", S_("board", "RANDY GARDNER · 1964"), 104),
-("Decades later he said the stunt came back to haunt him. He had trouble sleeping for years.", "serious", 1, "close", H_(), 108),
+("Friday. Ninety-six hours. Now it's not the walls. It's John. His reflection seems to move a little late.", "serious", 0, "idle", S_("mirror"), 96),
+("He forgets words halfway through sentences. He starts to think the guys at work are watching him, that they rigged the bet so he can't win.", "serious", 0, "idle", S_("mirror"), 98),
+("Doctors who've studied long sleep loss say that around this point, it can start to look a lot like psychosis. Paranoia. Confusion. Losing track of what's real.", "serious", 1, "nod", G_("reality", label="PARANOIA · CONFUSION", merged=True), 100),
+("In 1963, a seventeen-year-old named Randy Gardner stayed awake for eleven days straight, for his high school science fair.", "neutral", 0, "idle", S_("board", "RANDY GARDNER · 1963"), 104),
+("At one point he became convinced he was Paul Lowe, a famous pro football player. Randy was a skinny kid.", "sly", 1, "idle", R_("american football player"), 106),
+("Near the end, a researcher asked him to count backward from one hundred by sevens. He stopped at sixty-five. When they asked why, he said he'd forgotten what he was doing.", "thinking", 0, "idle", S_("count"), 110),
+("Friday night, Mia calls again. John watches the phone ring. He can't remember why he's supposed to pick up.", "serious", 0, "idle", S_("missed"), 114),
 "---",
 # ---- ДЕНЬ 6 ----
-("Saturday. A hundred and twenty hours. It's a hundred degrees in Phoenix, and John is shivering.", "surprised", 0, "idle", S_("shiver"), 120),
-("His body can't hold its temperature anymore. His immune system is running on empty. Even his hands won't stay still.", "serious", 0, "idle", R_("man shivering blanket"), 124),
-("We actually know where this road ends, because scientists tested it on rats in the eighties. Rats kept awake nonstop died within a few weeks. Humans? We don't run that experiment. For a very good reason.", "serious", 0, "idle", S_("rats"), 130),
-("And quick reality check — John isn't real. Nobody gets to do this safely. But every step he's going through comes from real research.", "neutral", 1, "close", H_(), 136),
+("Saturday. A hundred and twenty hours. It's a hundred degrees outside, and John is shivering under a jacket.", "surprised", 0, "idle", S_("shiver"), 120),
+("Sleep isn't just for your brain. At night your body repairs tissue, balances hormones and keeps your temperature steady. Six nights without that, and everything falls behind at once. His hands shake. His immune system is running on fumes. A paper cut from Monday still hasn't healed.", "thinking", 1, "nod", G_("battery", pct=4, label="NIGHT REPAIRS: OFF"), 124),
+("We actually know where this road ends. In the 1980s, scientists at the University of Chicago kept rats awake nonstop.", "serious", 0, "idle", S_("rats"), 128),
+("Every single one of them died, somewhere between eleven and thirty-two days. And when they examined the bodies, there was no single cause. No one organ that failed. They died from not sleeping.", "serious", 1, "nod", G_("survival", label="RATS WITHOUT SLEEP"), 132),
+("Quick reality check: John isn't real. Nobody gets to do this safely, and no ethics board would ever let scientists try it on a person. But every step John goes through comes from real people and real research.", "neutral", 1, "nod", G_("fiction"), 136),
 "---",
 # ---- ДЕНЬ 7 ----
-("Sunday. Day seven. John's coworkers call to pay up. He looks at the five hundred bucks on the screen…", "neutral", 0, "idle", S_("call"), 144),
-("…and falls asleep mid-sentence.", "neutral", 0, "idle", S_("fall"), 146),
+("Sunday. Day seven. Hour one hundred and forty-four. The guys from work call him on video. They're laughing, but they also look a little scared of him. They hold the money up to the camera. Five thousand dollars. He did it.", "neutral", 0, "idle", S_("call"), 144),
+("John drives — he really shouldn't be driving — to the bike shop. The red bike with the basket is still in the window.", "calm", 0, "idle", S_("bikeshop"), 146),
+("He gets to Mia's party at four. She sees the bike, and she screams so loud the neighbors look over.", "happy", 0, "idle", S_("party"), 152),
+("And then John sits down on the couch, just for a second, to watch her ride it…", "calm", 0, "idle", S_("couch"), 153),
+("…and he's gone. Mid-sentence. Fourteen hours straight. He misses the cake. He misses the candles. He misses the whole party he did all of this for.", "serious", 0, "idle", S_("couchfall"), 153),
+("And honestly, that's the part that stings. He won the bet. He lost the week.", "serious", 1, "idle", G_("week", hour=153, frm=144, label="HE WON THE BET"), -1),
 "---",
-# ---- ФИНАЛ: ночная смена → мост на выпуск про ИИ и собаку ----
-("And this is the part nobody sees. While John sleeps, his brain is working the night shift. It washes out the junk that built up all week. It goes through everything he learned and decides what to keep.", "thinking", 0, "idle", S_("nightshift"), -1),
-("It keeps what matters. It tosses the rest.", "neutral", 0, "idle", S_("folders"), -1),
-("Which is weirdly similar to how an AI learns. It tries something, gets feedback, and keeps only what works.", "happy", 1, "close", H_(), -1),
-("I made a whole video about that, with a dog learning tricks. It's right here.", "happy", 0, "idle", S_("dog"), -1),
-("And tonight, when you go to bed — you're not switching off. You're clocking in for the night shift.", "calm", 1, "close", H_(), -1),
+# ---- ФИНАЛ ----
+("When he finally wakes up, there's a drawing on the nightstand. A stick-figure man on a red bike. And above it, in eight-year-old handwriting: Daddy, sleep more.", "calm", 0, "idle", S_("drawing"), -1),
+("Because here's what was happening during those fourteen hours. John's brain was working the night shift. Washing out the waste. Going through everything that happened that week and deciding what to keep, and what to throw away.", "thinking", 0, "idle", S_("nightshift"), -1),
+("Keep what matters. Toss the rest.", "calm", 0, "idle", S_("folders"), -1),
+("Which is weirdly similar to how an AI learns. It tries something, gets feedback, and slowly keeps only what works.", "happy", 1, "nod", G_("loop", label="TRY · FEEDBACK · KEEP", items=("TRY", "FEEDBACK", "KEEP"), laps=1), -1),
+("I made a whole video about that, with a dog learning tricks and a machine learning the exact same way. It's right here. Go watch it next.", "happy", 0, "idle", S_("endcard"), -1),
+("And tonight, when you go to bed, you're not switching off. You're clocking in for the night shift.", "calm", 0, "idle", S_("endcard"), -1),
 ]
 PLAN, SEC_END, HUDH = [], set(), []          # HUDH: часы без сна для шкалы в углу (−1 = шкалы нет)
 for _x in _RAW:
@@ -2094,7 +2198,7 @@ else:                                                   # без видеока�
     from llama_cpp import Llama
     snac = SNAC.from_pretrained("hubertsiuzdak/snac_24khz").eval()
     otok = AutoTokenizer.from_pretrained("unsloth/orpheus-3b-0.1-ft")
-    LM = Llama(model_path=hf_hub_download("isaiahbjork/orpheus-3b-0.1-ft-Q4_K_M-GGUF", "orpheus-3b-0.1-ft-q4_k_m.gguf"), n_ctx=8192, n_threads=os.cpu_count(), verbose=False)
+    LM = Llama(model_path=hf_hub_download("PkmX/orpheus-3b-0.1-ft-Q8_0-GGUF", "orpheus-3b-0.1-ft-q8_0.gguf"), n_ctx=8192, n_threads=os.cpu_count(), verbose=False)   # 8 бит: окончания слов чище, чем у 4-битной копии
     print("Голос: Orpheus «leo» на процессоре (llama.cpp)", flush=True)   # _cpuvoice
 def _remote_say(text, seed):
     import time as _tm
@@ -2141,8 +2245,10 @@ def say(text, seed):
     with torch.no_grad(): a = snac.decode([(torch.tensor(l).unsqueeze(0).cuda() if CUDA else torch.tensor(l).unsqueeze(0)) for l in (l1, l2, l3)])
     return a.squeeze().float().cpu().numpy().astype(np.float32)
 def trim(a):
-    e = np.abs(a); thr = max(0.01, 0.03*e.max()); idx = np.where(np.convolve(e > thr, np.ones(240), "same") > 0)[0]
-    return a[max(0, idx[0]-1200): idx[-1]+2400] if len(idx) else a
+    e = np.abs(a); thr = max(0.004, 0.012*e.max()); idx = np.where(np.convolve(e > thr, np.ones(480), "same") > 0)[0]     # мягче: тихие «с», «т», «д» в конце слов не режем
+    if not len(idx): return a
+    out = a[max(0, idx[0]-2400): idx[-1]+8400].copy(); f_ = min(len(out), 2400); out[-f_:] *= np.linspace(1, 0, f_)**0.5            # +0.35 c хвоста и плавное затухание
+    return out
 norm = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())
 def bounds(ids, a):
     """где внутри абзаца начинается каждый кадр + доля узнанных слов"""
@@ -2192,12 +2298,15 @@ def gen(pj, ids, seeds):
     text = " ".join(PL[i]["text"] for i in ids); exp = max(1.0, len(text.split())/2.6); out = []
     for sd in seeds:
         a = trim(say(text, sd)); d = len(a)/24000; st, score = bounds(ids, a)
-        out.append(((0.55*exp <= d <= 1.8*exp + 1.0) and score >= 0.75, score - abs(d - exp)/exp, a, st))
+        out.append(((0.55*exp <= d <= 1.8*exp + 1.0) and score >= 0.88, score - abs(d - exp)/exp, a, st))   # нужно узнать ≥88% слов, иначе дубль
     return out
 # --- 1) озвучиваем все абзацы ---
 RAW = {}
+_SH = os.environ.get("VOICE_SHARD", "")                                  # «k/N»: этот поток озвучивает только свою часть абзацев
+_SK, _SN = (int(_SH.split("/")[0]), int(_SH.split("/")[1])) if _SH else (0, 1)
 for pj, ids in enumerate(pars):
     f, fj = os.path.join(OUTD, f"p{pj:03d}.wav"), os.path.join(OUTD, f"p{pj:03d}.json")
+    if _SN > 1 and pj % _SN != _SK: continue
     if os.path.exists(f) and os.path.exists(fj): RAW[pj] = (sf.read(f)[0].astype(np.float32), json.load(open(fj))); continue
     best = None
     for tr in range(3):                                         # до 3 дублей: нормальная длина и все слова на месте
@@ -2208,6 +2317,7 @@ for pj, ids in enumerate(pars):
     RAW[pj] = (best[2], best[3]); sf.write(f, best[2], 24000); json.dump(best[3], open(fj, "w"))
     print(f"  абзац {pj+1}/{len(pars)}: {len(ids)} кадров, {len(best[2])/24000:.1f} c", flush=True)
     if LIMIT and sum(len(x[0]) for x in RAW.values())/24000 > LIMIT: break
+if _SN > 1: print(f"Поток озвучки {_SK + 1}/{_SN} готов: {len(RAW)} абзацев", flush=True); sys.exit(0)
 # --- 2) контроль эмоций: ищем абзацы, где голос вдруг кричит / резко громче / «ярче» остальных, и переозвучиваем ---
 F = {pj: feat(RAW[pj][0]) for pj in RAW}
 med_c = float(np.median([x[1] for x in F.values()]))
@@ -2286,6 +2396,7 @@ else:
                 if _md.returncode == 0: os.environ["MODAL_OK"] = "1"
         _vr = subprocess.run([sys.executable, os.path.join(WORK, "_voice.py"), "orpheus", os.path.join(WORK, "voice_john"), str(SECONDS or 0), _TG], capture_output=True, text=True)   # _vlog
         print((_vr.stdout or "")[-2500:], (_vr.stderr or "")[-2500:], flush=True)
+    if os.environ.get("VOICE_SHARD"): print("Поток озвучки закончил — дальше собирает главный запуск"); sys.exit(0)
     if not os.path.exists(NARR_NEW): raise SystemExit("!!! Озвучка не получилась — пришли мне последние строки вывода")
 SH = json.load(open(SHOTS_NEW))
 if SECONDS: SH = [s for s in SH if float(s["start"]) < SECONDS - 0.5]; SH[-1]["end"] = min(SECONDS, float(SH[-1]["end"]))
@@ -2312,11 +2423,11 @@ for k in range(len(SH)):
     if HOST[k]:
         _hc += 1
         if _hc % 2 == 1 and _rr.random() < 0.75: _side = "R" if _side == "L" else "L"     # герой перелетает на другую сторону
-        SPOT.append("R" if str(SH[k].get("act", "")) == "close" else _side); HSIZE.append(1.0 if str(SH[k].get("act", "")) == "close" else (0.66 if vk == "b3d" else (0.86 if vk in TEXTY else 0.78)))
+        SPOT.append("R"); HSIZE.append(0.74)                                          # ведущий всегда справа, в полный рост, рядом с графиком
     elif vk == "real":
         _realc += 1
         if True:                   # герой-комментатор в углу поверх реального видео
-            SPOT.append("CL" if _realc % 2 else "CR"); HSIZE.append(0.5)
+            SPOT.append("CR"); HSIZE.append(0.5)
         else: SPOT.append(None); HSIZE.append(1.0)
     else: SPOT.append(None); HSIZE.append(1.0)
 if VERT:
@@ -3310,7 +3421,7 @@ def setup_blender():
         subprocess.run("timeout 120 apt-get -qq install -y libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 libgl1 libsm6 > /dev/null 2>&1", shell=True)
         BL = glob.glob(f"{T}/blender-*/blender")
     return BL[0]
-B3D_KEEP = {"PETER TRIPP · 1959", "RANDY GARDNER · 1964", "8:00 AM · HOUR 0", "LIVE ON THE RADIO", "0 SURVIVORS", "NOBODY STEERING", "THE NIGHT CLEANING CREW", "ONLY AT NIGHT", "DAY 3",
+B3D_KEEP = {"PETER TRIPP · 1959", "RANDY GARDNER · 1963", "RANDY GARDNER · 1964", "8:00 AM · HOUR 0", "LIVE ON THE RADIO", "0 SURVIVORS", "NOBODY STEERING", "THE NIGHT CLEANING CREW", "ONLY AT NIGHT", "DAY 3",
             "PETER TRIPP, 1959", "THERE WAS NO FIRE", "DREAMING AWAKE", "13 HOURS", "THE NIGHT SHIFT", "SORTING THE DAY"}
 def b3d_label(i, path):
     if VERT: return None
@@ -3405,39 +3516,66 @@ const el=(p,t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.set
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),E=u=>{u=cl(u);return u*u*(3-2*u)},R=(a,x,y)=>`rotate(${a} ${x} ${y})`;
 const Q=new URLSearchParams(location.search),SCENE=Q.get("scene")||"tripp",D=parseFloat(Q.get("dur")||"8");
 function wall(c0,c1,c2){$("w0").setAttribute("stop-color",c0);$("w1").setAttribute("stop-color",c1);$("w2").setAttribute("stop-color",c2);}
-function desk(par,y=840){el(par,"path",{fill:INK,d:`M-300 ${y} H2300 V${y+30} H-300Z`});el(par,"rect",{x:-300,y:y+26,width:2700,height:600,fill:INK});}
+const FLOOR=1046;
+function desk(par,y=840){ // table: top slab + two legs + floor (legs of people under the table stay visible)
+ el(par,"path",{fill:INK,d:`M-300 ${y} H2300 V${y+30} H-300Z`});
+ [[240,y+28],[1860,y+28]].forEach(([x,yy])=>el(par,"path",{fill:INK,d:`M${x} ${yy} h34 l6 ${Math.max(60,FLOOR-yy)} h-46Z`}));
+ el(par,"rect",{x:-300,y:Math.max(FLOOR,y+40),width:2700,height:600,fill:INK});}
 // ---- head (neck pivot 820,520), facing right ----
 function head(g,o={}){const h=el(g,"g",{});
  el(h,"path",{fill:INK,d:"M790 530 L795 480 L850 478 L860 528 Z"});
  el(h,"path",{fill:INK,d:"M780 485 Q735 450 742 380 Q750 300 830 285 Q900 278 925 330 Q935 352 930 372 L962 410 Q966 420 948 424 L944 432 L960 444 L955 452 L942 452 Z"});
  const jaw=el(h,"g",{});el(jaw,"path",{fill:INK,d:"M942 450 L950 462 Q954 476 940 482 L944 492 Q944 512 912 515 Q870 520 845 500 L800 480 L870 440 Z"});
  if(o.hat){el(h,"path",{fill:INK,d:"M735 330 H945 V345 H735Z M770 330 V170 H905 V330Z"});}
+ else if(o.pony){el(h,"path",{fill:INK,d:"M742 400 Q722 330 770 296 Q830 262 900 290 Q930 306 928 340 Q890 318 850 322 Q800 330 790 392 Z"});el(h,"path",{fill:INK,d:"M752 330 Q700 330 690 390 Q684 440 712 470 Q706 420 730 380 Z"});el(h,"circle",{cx:752,cy:332,r:14,fill:INK});}
  else el(h,"path",{fill:INK,d:"M745 395 Q712 372 730 340 Q712 300 752 292 Q756 255 795 268 Q815 236 845 262 Q880 240 895 272 Q935 266 928 305 Q960 318 935 340 Q900 318 860 320 Q800 324 790 380 Z"});
  if(o.phones){el(h,"path",{fill:"none",stroke:INK,"stroke-width":16,d:"M770 390 Q790 230 915 300"});el(h,"ellipse",{fill:INK,cx:790,cy:405,rx:34,ry:44});}
  if(o.mic){el(h,"path",{fill:"none",stroke:INK,"stroke-width":7,"stroke-linecap":"round",d:"M792 430 Q850 530 978 482"});el(h,"ellipse",{cx:984,cy:480,rx:14,ry:11,fill:INK});}
  const eye=o.noeye?null:el(h,"ellipse",{cx:895,cy:372,rx:9,ry:10,fill:o.eyec||"#d9a964"});
  const lid=o.noeye?null:el(h,"rect",{x:880,y:355,width:32,height:0,fill:INK});
  return {h,jaw,eye,lid};}
-// ---- seated person (hips ~720,860) ----
+// ---- brain inside the head (head coordinates): cerebrum with folds, cerebellum, brain stem ----
+function brain(par,o={}){const g=el(par,"g",{}),B={g};
+ const OUT="M772 392 C760 344 796 306 846 302 C902 298 936 334 932 374 C938 400 918 424 892 424 L846 426 C826 438 798 434 784 420 C774 412 770 402 772 392Z";
+ el(g,"path",{d:"M832 424 Q838 450 842 474 L858 474 Q852 446 850 424Z",fill:o.stem||"#b9ae95"});                                  // brain stem
+ el(g,"path",{d:"M786 414 Q790 438 818 440 Q842 438 846 424 Q824 420 800 410Z",fill:o.cb||"#c8bda3",stroke:"#8f8572","stroke-width":2}); // cerebellum
+ B.out=el(g,"path",{d:OUT,fill:o.fill||"#ddd3b8",stroke:"#8f8572","stroke-width":3});
+ const cp=el($("svg").querySelector("defs"),"clipPath",{id:"brc"+(o.id||"")});el(cp,"path",{d:OUT});B.clip="url(#brc"+(o.id||"")+")";
+ B.inner=el(g,"g",{"clip-path":B.clip});
+ B.front=el(B.inner,"path",{d:"M884 300 C918 310 940 340 934 376 L898 380 C902 350 894 322 878 304Z",fill:o.front||"#ddd3b8"});   // prefrontal (calm voice)
+ const F=el(g,"g",{fill:"none",stroke:"#9c917b","stroke-width":3,"stroke-linecap":"round"});
+ ["M800 330 q14 -10 26 2 q12 12 26 0","M860 318 q12 8 24 -2","M786 362 q16 -12 30 0 q14 12 30 -2 q14 -12 28 2","M886 350 q12 10 26 -2",
+  "M792 396 q14 -10 28 2 q14 10 28 -2","M870 398 q14 -8 26 4","M846 304 q-6 40 6 70 q8 22 -4 50"].forEach(d=>el(F,"path",{d}));
+ B.amg=[846,392];return B;}
+// ---- seated person (hips ~720,860), with chair, thighs, shins and feet ----
 function seated(par,o={}){const root=el(par,"g",{}),P={root};
+ if(!o.nolegs){const lg=el(root,"g",{});P.legs=lg;
+  el(lg,"path",{fill:INK,d:"M560 905 H790 V928 H560Z M585 926 h22 v120 h-22Z M748 926 h22 v120 h-22Z"});          // chair seat + legs
+  el(lg,"path",{fill:INK,d:"M612 838 Q700 826 880 832 Q930 836 936 870 Q938 898 900 902 L640 908 Q600 906 600 874 Z"}); // thigh
+  const sh=el(lg,"g",{});P.shin=sh;el(sh,"path",{fill:INK,d:"M872 862 Q900 852 930 866 L948 1018 L898 1022 Z"});           // shin
+  el(sh,"path",{fill:INK,d:"M890 1010 L950 1008 Q1010 1012 1016 1036 L1018 1048 L888 1048 Z"});}                         // shoe
  const torso=el(root,"g",{});P.torso=torso;
- if(o.chair){el(torso,"path",{fill:INK,d:"M560 860 L575 620 Q570 590 600 585 L612 590 L600 860Z"});}
- el(torso,"path",{fill:INK,d:"M600 860 Q585 700 640 600 Q690 520 790 515 Q850 518 880 560 Q905 600 900 680 L895 860 Z"});
+ if(o.chair){el(torso,"path",{fill:INK,d:"M560 880 L575 620 Q570 590 600 585 L612 590 L600 880Z"});}
+ el(torso,"path",{fill:INK,d:o.coat?"M592 880 Q575 700 635 595 Q690 512 790 508 Q858 512 888 556 Q915 600 908 690 L902 880 Z":"M600 878 Q585 700 640 600 Q690 520 790 515 Q850 518 880 560 Q905 600 900 680 L895 878 Z"});
  const arm=el(torso,"g",{});P.arm=arm;
- el(arm,"path",{fill:INK,d:"M790 575 Q850 560 870 610 L930 760 Q940 790 910 800 L880 795 L820 650 Z"});
+ el(arm,"path",{fill:INK,d:"M786 568 Q852 552 874 606 L934 756 Q944 790 912 802 L880 798 L816 650 Z"});
  const fore=el(arm,"g",{});P.fore=fore;
- el(fore,"path",{fill:INK,d:"M880 760 Q900 745 925 760 L1080 785 Q1105 792 1095 815 L1080 822 L900 805 Q875 795 880 760Z"});
+ el(fore,"circle",{cx:905,cy:781,r:27,fill:INK});                                                                          // elbow: no gap when the forearm bends
+ el(fore,"path",{fill:INK,d:"M884 760 Q900 748 925 760 L1074 784 Q1098 790 1092 812 L1076 820 L900 806 Q878 796 884 760Z"});
+ el(fore,"path",{fill:INK,d:"M1068 780 Q1098 770 1118 786 Q1128 800 1112 812 L1076 822 Z"});                                    // hand
  const H=head(torso,o);Object.assign(P,{head:H.h,jaw:H.jaw,eye:H.eye,lid:H.lid});
  return P;}
-// ---- standing person, feet at (0,0), height ~760, facing right ----
+// ---- standing person, feet at (0,0), height ~800, facing right ----
 function standing(par,o={}){const root=el(par,"g",{}),P={root};
  const body=el(root,"g",{});P.body=body;
- P.legB=el(body,"path",{fill:INK,d:"M-40 -330 L-60 -5 H-15 L5 -320Z"});
- P.legF=el(body,"path",{fill:INK,d:"M0 -330 L25 -5 H85 V-25 L55 -30 L45 -330Z"});
- el(body,"path",{fill:INK,d:o.coat?"M-75 -330 Q-90 -520 -40 -580 Q0 -610 50 -590 Q95 -560 90 -480 L100 -230 H-95 Z":"M-70 -320 Q-85 -510 -40 -575 Q0 -605 50 -585 Q90 -555 85 -470 L75 -320 Z"});
- const arm=el(body,"g",{});P.arm=arm; // shoulder (10,-560)
- el(arm,"path",{fill:INK,d:"M-15 -575 Q25 -590 40 -560 L60 -380 Q62 -355 40 -355 L20 -360 L0 -560Z"});
- const hg=el(body,"g",{transform:"translate(-830 -1100)"});const H=head(hg,o);Object.assign(P,{head:H.h,jaw:H.jaw,eye:H.eye,lid:H.lid});
+ P.legB=el(body,"path",{fill:INK,d:"M-46 -360 L-58 -14 L-70 0 H-4 L-6 -14 L8 -350Z"});
+ P.legF=el(body,"path",{fill:INK,d:"M-4 -360 L18 -16 L14 0 H96 Q100 -16 80 -22 L62 -26 L50 -360Z"});
+ if(o.dress)el(body,"path",{fill:INK,d:"M-60 -560 Q0 -590 50 -560 L110 -330 H-120 Z"});
+ el(body,"path",{fill:INK,d:o.coat?"M-78 -350 Q-92 -540 -42 -600 Q0 -628 50 -608 Q96 -578 92 -496 L104 -240 H-98 Z":"M-72 -342 Q-86 -530 -40 -596 Q0 -625 50 -604 Q90 -574 86 -490 L78 -342 Z"});
+ const arm=el(body,"g",{});P.arm=arm; // shoulder (10,-578)
+ el(arm,"path",{fill:INK,d:"M-18 -592 Q24 -606 40 -576 L62 -392 Q64 -366 42 -366 L20 -370 L-2 -578Z"});
+ el(arm,"path",{fill:INK,d:"M22 -380 Q50 -394 66 -376 Q76 -352 56 -338 Q34 -330 22 -348Z"});                                   // hand
+ const hg=el(body,"g",{transform:"translate(-8 -600) scale(.88) translate(-820 -520)"});const H=head(hg,o);Object.assign(P,{head:H.h,jaw:H.jaw,eye:H.eye,lid:H.lid});
  return P;}
 function place(g,x,y,s=1,flip=false){g.setAttribute("transform",`translate(${x} ${y}) scale(${flip?-s:s} ${s})`);}
 function zText(par){const Z=[];const g=el(par,"g",{"font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-style":"italic",fill:CREAM});for(let i=0;i<3;i++){const t=el(g,"text",{"font-size":64+i*28,opacity:0});t.textContent="Z";Z.push(t);}
@@ -3498,14 +3636,14 @@ SC.allnighter=()=>{ wall("#8c7a62","#4c4640","#22282b");
   $("lg").setAttribute("opacity",.38+.08*Math.sin(t*3));};};
 SC.undertaker=()=>{ // doctor walks in; his shadow is an undertaker with a shovel
  const M=seated($("mid"),{phones:1});place(M.root,-260,0,1);
- const door=el($("back"),"g",{});el(door,"rect",{id:"dl",x:1420,y:180,width:300,height:660,fill:"#f3dcaa",opacity:0});
- el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M1400 160 H1740 V840 H1400Z M1420 180 V840 H1720 V180Z"});
+ const door=el($("back"),"g",{});el(door,"rect",{id:"dl",x:1420,y:180,width:300,height:866,fill:"#f3dcaa",opacity:0});
+ el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M1400 160 H1740 V1046 H1400Z M1420 180 V1046 H1720 V180Z"});
  const Dr=standing($("mid"),{coat:1});const bag=el(Dr.arm,"g",{});el(bag,"rect",{x:15,y:-370,width:110,height:80,rx:12,fill:INK});el(bag,"path",{d:"M70 -350 V-310 M50 -330 H90",stroke:"#e04a3a","stroke-width":12});
  const Sh=standing($("shad"),{coat:1,hat:1,noeye:1});const sv=el(Sh.arm,"g",{});el(sv,"path",{fill:INK,d:"M30 -700 L45 -700 L60 -330 L45 -330Z M20 -340 H90 L80 -250 Q55 -230 30 -250Z"});
  desk($("front"),900);
  return t=>{const u=t/D,w=E(u/.45),x=1820-520*w,step=Math.sin(t*7)*(1-E((u-.42)/.05));
-  $("dl").setAttribute("opacity",.9*E(u/.12));place(Dr.root,x,900,.95,true);Dr.legF.setAttribute("transform",R(14*step,20,-330));Dr.legB.setAttribute("transform",R(-14*step,-20,-330));
-  Sh.root.setAttribute("transform",`translate(${x-260} 900) scale(-1.08 1.08)`);Sh.arm.setAttribute("transform",R(-35,10,-560));Sh.legF.setAttribute("transform",R(14*step,20,-330));Sh.legB.setAttribute("transform",R(-14*step,-20,-330));
+  $("dl").setAttribute("opacity",.9*E(u/.12));place(Dr.root,x,1046,1.02,true);Dr.legF.setAttribute("transform",R(14*step,20,-330));Dr.legB.setAttribute("transform",R(-14*step,-20,-330));
+  Sh.root.setAttribute("transform",`translate(${x-260} 1046) scale(-1.16 1.16)`);Sh.arm.setAttribute("transform",R(-35,10,-560));Sh.legF.setAttribute("transform",R(14*step,20,-330));Sh.legB.setAttribute("transform",R(-14*step,-20,-330));
   const sc=E((u-.3)/.15);M.torso.setAttribute("transform",`translate(${-40*sc} 0) `+R(-8*sc,720,860));M.eye.setAttribute("ry",10+6*sc);M.eye.setAttribute("rx",9+6*sc);
   M.jaw.setAttribute("transform",R(16*sc,880,440));M.root.setAttribute("transform",`translate(${-260+4*Math.sin(t*40)*sc} 0)`);if(M.lid)M.lid.setAttribute("height",0);};};
 SC.alarm=()=>{ // 8 AM: sun in window, clock rings, sleeper sits up
@@ -3611,7 +3749,7 @@ SC.rats=()=>{ wall("#c9d3cc","#6c7a74","#1d2523");
   W_.forEach(([wh,rat,lg,cx,cy,k])=>{const sp=(k?1.2:1)*(1-.25*u);wh.setAttribute("transform",R(-t*220*sp,cx,cy-5));
    rat.setAttribute("transform",`translate(${cx} ${cy+62-6*Math.abs(Math.sin(t*14+k))})`);lg.forEach((l,j)=>l.setAttribute("transform",R(28*Math.sin(t*14+j*Math.PI+k),-14+j*28,12)));});
   hh.setAttribute("transform",R(t*80,300,230));mh.setAttribute("transform",R(t*960,300,230));
-  place(Sci.root,1530,860,.82,true);Sci.arm.setAttribute("transform",R(-35-8*Math.sin(t*2),10,-560));
+  place(Sci.root,1560,1046,.95,true);Sci.arm.setAttribute("transform",R(-35-8*Math.sin(t*2),10,-560));
   Sci.head.setAttribute("transform",R(4*Math.sin(t*1.1),820,520));blink(Sci,t);
   $("lc").setAttribute("opacity",.45+.05*Math.sin(t*2));};};
 SC.carshop=()=>{ wall("#e2c08e","#9a7a56","#33373a");
@@ -3655,17 +3793,30 @@ function monitor(par,x,y,w,h,col){const g=el(par,"g",{});el(g,"rect",{x:x-12,y:y
 // HOOK: 3 a.m., John talks to the coffee machine
 SC.coffee=()=>{ wall("#3d4a5c","#232b36","#11161c");
  winMoon(260,300,280,300);wclock(700,330,58,3,0);
- el($("glow"),"circle",{id:"cg",cx:1250,cy:400,r:150,fill:"#ff4a3a",opacity:.45,filter:"url(#soft)"});
- el($("mid"),"path",{fill:INK,d:"M960 640 H2300 V1400 H960Z"});
- const mc=el($("mid"),"g",{});el(mc,"path",{fill:INK,d:"M1110 640 V300 Q1110 260 1150 260 H1360 Q1400 260 1400 300 V640Z"});
- el(mc,"rect",{x:1150,y:300,width:210,height:110,rx:12,fill:"#2b2f33"});const led=el(mc,"circle",{cx:1255,cy:355,r:20,fill:"#ff4a3a"});
- el(mc,"path",{fill:"#2b2f33",d:"M1150 450 H1360 V600 H1150Z"});el(mc,"path",{fill:INK,d:"M1235 450 h40 v40 h-40Z"});
- const cup=mugAt($("mid"),1255,600,.7);const sm=steam($("fx"),1232,520);
- const P=standing($("mid"),J);place(P.root,820,900,1.02);
+ el($("glow"),"circle",{id:"cg",cx:1250,cy:380,r:160,fill:"#ff4a3a",opacity:.45,filter:"url(#soft)"});
+ // counter with cabinets
+ el($("mid"),"path",{fill:INK,d:"M980 640 H2300 V662 H980Z"});el($("mid"),"path",{fill:"#1b1f24",d:"M1000 662 H2300 V1100 H1000Z"});
+ [1040,1300,1560].forEach(x=>{el($("mid"),"rect",{x,y:690,width:230,height:300,rx:6,fill:"none",stroke:INK,"stroke-width":8});el($("mid"),"rect",{x:x+190,y:830,width:12,height:50,rx:6,fill:INK});});
+ // espresso machine
+ const mc=el($("mid"),"g",{});
+ el(mc,"path",{fill:INK,d:"M1120 640 V330 Q1120 290 1160 290 H1370 Q1410 290 1410 330 V640Z"});                   // body
+ el(mc,"rect",{x:1135,y:250,width:260,height:44,rx:8,fill:INK});                                               // cup warmer tray
+ mugAt(mc,1190,250,.45);mugAt(mc,1260,250,.45);
+ el(mc,"rect",{x:1150,y:320,width:230,height:80,rx:10,fill:"#2b2f33"});                                       // panel
+ const led=el(mc,"circle",{cx:1188,cy:360,r:16,fill:"#ff4a3a"});
+ [1240,1290,1340].forEach(x=>el(mc,"circle",{cx:x,cy:360,r:13,fill:"#4a4f55"}));
+ el(mc,"rect",{x:1190,y:430,width:150,height:34,rx:6,fill:"#2b2f33"});                                        // group head
+ el(mc,"path",{fill:INK,d:"M1250 464 h30 v18 h-30Z M1340 440 h96 q10 0 10 10 q0 10 -10 10 h-96Z"});            // spout + handle
+ el(mc,"rect",{x:1160,y:606,width:210,height:18,rx:4,fill:"#2b2f33"});                                        // drip tray
+ const cup=mugAt($("mid"),1265,606,.62);const drip=el($("fx"),"rect",{x:1262,y:484,width:6,height:14,rx:3,fill:"#6b4a2e"});
+ const sm=steam($("fx"),1242,522);
+ const P=standing($("mid"),J);place(P.root,840,1040,1.0);
+ el($("front"),"rect",{x:-300,y:1040,width:2700,height:400,fill:INK});
  return t=>{const tk=talk(t*.9);P.jaw.setAttribute("transform",R(10*tk,880,440));
-  P.head.setAttribute("transform",R(10+3*Math.sin(t*1.1),820,520));P.body.setAttribute("transform",R(5+1.5*Math.sin(t*.8),0,-30));
-  P.arm.setAttribute("transform",R(-62+4*Math.sin(t*2.1)*tk,10,-560));blink(P,t,12);
-  const on=.55+.45*Math.sin(t*2.4);led.setAttribute("opacity",on);$("cg").setAttribute("opacity",.25+.25*on);sm(t);};};
+  P.head.setAttribute("transform",R(8+3*Math.sin(t*1.1),820,520));P.body.setAttribute("transform",R(4+1.5*Math.sin(t*.8),0,-20));
+  P.arm.setAttribute("transform",R(-58+3*Math.sin(t*2.1)*tk,10,-578));blink(P,t,12);
+  const on=.55+.45*Math.sin(t*2.4);led.setAttribute("opacity",on);$("cg").setAttribute("opacity",.25+.25*on);sm(t);
+  const dc=(t%1.1)/1.1;drip.setAttribute("y",484+110*dc*dc);drip.setAttribute("opacity",dc<.9?1:0);};};
 
 // DAY 1: John at the dispatch desk, screens with moving trucks, phone buzzing
 SC.dispatch=()=>{ wall("#7d8a96","#3c4650","#1a2026");
@@ -3688,8 +3839,8 @@ SC.dispatch=()=>{ wall("#7d8a96","#3c4650","#1a2026");
 SC.bet=()=>{ wall("#c9b48c","#7c6a52","#2c2e2f");
  el($("glow"),"ellipse",{id:"bg",cx:1080,cy:820,rx:260,ry:90,fill:"#4fd18b",opacity:0,filter:"url(#soft)"});
  const P=seated($("mid"),J);place(P.root,-260,0,1);
- const A=standing($("mid"),{});place(A.root,1360,900,.98,true);
- const B=standing($("mid"),{});place(B.root,1620,900,1.04,true);
+ const A=standing($("mid"),{});place(A.root,1380,1046,1.1,true);
+ const B=standing($("mid"),{});place(B.root,1660,1046,1.16,true);
  const cash=el($("front"),"g",{opacity:0});for(let k=0;k<5;k++){const g=el(cash,"g",{transform:`translate(${940+k*10} ${768-k*9}) rotate(${-6+k*3}) scale(1.4)`});el(g,"rect",{x:0,y:0,width:150,height:58,rx:5,fill:"#3fbf7a"});el(g,"circle",{cx:75,cy:29,r:18,fill:"#2a8a56"});}
  desk($("front"));
  return t=>{const u=t/D,slap=E((u-.32)/.08);
@@ -3736,14 +3887,14 @@ SC.cups=()=>{ wall("#d8c9a0","#8a7a5c","#2e3032");
 SC.stapler=()=>{ wall("#bfae8e","#6f604c","#26282a");
  el($("glow"),"ellipse",{id:"ag",cx:640,cy:380,rx:220,ry:170,fill:"#ff3b2f",opacity:0,filter:"url(#soft)"});
  const P=seated($("mid"),J);place(P.root,-260,0,1);
- const C=standing($("mid"),{});place(C.root,1450,1000,1.02,true);
+ const C=standing($("mid"),{});place(C.root,1450,1046,1.08,true);
  const st=el($("mid"),"g",{});el(st,"path",{fill:INK,d:"M-60 0 H60 V-22 H-60Z M-60 -26 L50 -40 L60 -28 L-60 -14Z"});
  const bang=el($("fx"),"g",{fill:"none",stroke:CREAM,"stroke-width":8,"stroke-linecap":"round",opacity:0});[[-90,-40,-140,-80],[0,-60,0,-120],[90,-40,140,-80],[-110,0,-170,0],[110,0,170,0]].forEach(([a,b,c,d])=>el(bang,"path",{d:`M${a} ${b} L${c} ${d}`}));
  const zig=el($("fx"),"path",{fill:"none",stroke:"#ff3b2f","stroke-width":9,"stroke-linejoin":"round",opacity:0,d:"M470 250 l30 -40 l20 30 l30 -45 l22 34 l30 -42"});
- el($("front"),"rect",{x:-300,y:990,width:2700,height:400,fill:INK});
- return t=>{const u=t/D,fall=cl((u-.18)/.07),y=560+440*fall*fall;
+ desk($("front"));
+ return t=>{const u=t/D,fall=cl((u-.18)/.07),y=560+480*fall*fall;
   st.setAttribute("transform",`translate(${1290-40*fall} ${y}) rotate(${70*fall})`);
-  const hit=E((u-.25)/.02)*(1-E((u-.36)/.06));bang.setAttribute("opacity",hit);bang.setAttribute("transform",`translate(1250 990) scale(${.7+.5*hit})`);
+  const hit=E((u-.25)/.02)*(1-E((u-.36)/.06));bang.setAttribute("opacity",hit);bang.setAttribute("transform",`translate(1250 1040) scale(${.7+.5*hit})`);
   C.arm.setAttribute("transform",R(-50*(1-fall)+25*E((u-.45)/.1),10,-560));
   const sn=E((u-.3)/.05);const hold=sn*(1-E((u-.8)/.15));
   P.torso.setAttribute("transform",`translate(${20*hold} ${-26*Math.sin(Math.PI*cl((u-.3)/.12))}) `+R(-6*hold,720,860));
@@ -3754,21 +3905,21 @@ SC.stapler=()=>{ wall("#bfae8e","#6f604c","#26282a");
 
 // DAY 2: the brain's alarm (amygdala) fires harder; the calm front part doesn't pick up
 SC.alarm7=()=>{ wall("#7e7468","#3d3936","#18191b");
- const P=seated($("mid"),{noeye:1});P.arm.setAttribute("opacity",0);
- const br=el(P.head,"g",{transform:"translate(800 352) scale(.74) translate(-845 -375)"});
- el(br,"path",{d:"M772 380 Q760 330 805 312 Q840 300 880 306 Q925 320 920 370 Q930 400 905 425 Q860 445 800 432 Q770 420 772 380Z",fill:"#3d3a33",stroke:"#5c574c","stroke-width":3});
- const fr=el(br,"path",{d:"M880 306 Q925 320 920 370 L880 372 Z",fill:"#d8cfb8"});
- const amg=el(br,"circle",{cx:842,cy:392,r:9,fill:"#ff3b2f"});const ag=el(br,"circle",{cx:842,cy:392,r:30,fill:"#ff3b2f",filter:"url(#soft)",opacity:.6});
- const ring=el(br,"g",{fill:"none",stroke:"#ff3b2f","stroke-width":3});const rings=[0,1,2].map(()=>el(ring,"circle",{cx:842,cy:392,r:10}));
- const ph=el(br,"g",{transform:"translate(900 340)"});el(ph,"rect",{x:-7,y:-12,width:14,height:24,rx:3,fill:INK});const phr=el(ph,"path",{d:"M-12 -8 q-5 8 0 16 M12 -8 q5 8 0 16",stroke:INK,"stroke-width":2,fill:"none"});
+ const P=seated($("mid"),{noeye:1,nolegs:1});P.arm.setAttribute("opacity",0);
+ const bg=el(P.head,"g",{transform:"translate(846 368) scale(.86) translate(-852 -366)"});const B=brain(bg,{id:"a7"});
+ const ag=el(B.inner,"circle",{cx:B.amg[0],cy:B.amg[1],r:30,fill:"#ff3b2f",filter:"url(#soft)",opacity:.6});
+ const amg=el(bg,"ellipse",{cx:B.amg[0],cy:B.amg[1],rx:8,ry:6,fill:"#ff3b2f"});
+ const ring=el(bg,"g",{fill:"none",stroke:"#ff3b2f","stroke-width":2.5,"clip-path":B.clip});const rings=[0,1,2].map(()=>el(ring,"circle",{cx:B.amg[0],cy:B.amg[1],r:10}));
+ const ph=el(bg,"g",{});el(ph,"rect",{x:-6,y:-11,width:12,height:22,rx:3,fill:INK});const phr=el(ph,"path",{d:"M-11 -7 q-5 7 0 14 M11 -7 q5 7 0 14",stroke:INK,"stroke-width":2,fill:"none"});
+ const link=el(bg,"path",{d:"M852 390 Q880 372 905 346",fill:"none",stroke:"#f1e6cf","stroke-width":3,"stroke-dasharray":"5 5"});
  const eye=el(P.head,"ellipse",{cx:895,cy:372,rx:11,ry:12,fill:"#f1e6cf"});const pup=el(P.head,"circle",{cx:899,cy:373,r:5,fill:INK});
  const big=el($("fx"),"text",{x:1380,y:330,"font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":120,fill:"#ff5a48",opacity:0});big.textContent="+60%";
  return t=>{const u=t/D,k=1+.9*E((u-.15)/.5);
   P.root.setAttribute("transform",`translate(${-1060+30*u} -470) scale(2.3)`);
-  const pl=.5+.5*Math.sin(t*(5+4*k));amg.setAttribute("r",8*k+2*pl);ag.setAttribute("r",22*k+10*pl);ag.setAttribute("opacity",.45+.3*pl);
-  rings.forEach((c,i)=>{const w=((t*1.2*k+i/3)%1);c.setAttribute("r",10+40*k*w);c.setAttribute("opacity",(1-w)*.9);});
-  const ignore=E((u-.4)/.2);fr.setAttribute("fill",ignore>.5?"#8a8473":"#d8cfb8");phr.setAttribute("opacity",(t%.6<.3)?1:.2);
-  ph.setAttribute("transform",`translate(${900+1.5*Math.sin(t*50)} 340)`);
+  const pl=.5+.5*Math.sin(t*(5+4*k));amg.setAttribute("rx",7*k+2*pl);amg.setAttribute("ry",5*k+2*pl);ag.setAttribute("r",22*k+10*pl);ag.setAttribute("opacity",.45+.3*pl);
+  rings.forEach((c,i)=>{const w=((t*1.2*k+i/3)%1);c.setAttribute("r",10+44*k*w);c.setAttribute("opacity",(1-w)*.9);});
+  const ignore=E((u-.4)/.2);B.front.setAttribute("fill",ignore>.5?"#8a8473":"#e9e0c8");link.setAttribute("opacity",1-ignore);
+  phr.setAttribute("opacity",(t%.6<.3)?1:.2);ph.setAttribute("transform",`translate(${912+1.5*Math.sin(t*50)} 336)`);
   big.setAttribute("opacity",E((u-.55)/.1));pup.setAttribute("cx",899+2*Math.sin(t));};};
 
 // DAY 2: vending machine — chocolate, chips, more chocolate
@@ -3823,7 +3974,7 @@ SC.walls=()=>{ wall("#6e5f7e","#3a3346","#17141c");
   st.forEach((p,i)=>{const y=930+i*30,ph=t*3+i*.6;p.setAttribute("d",`M-300 ${y} Q400 ${y+18*Math.sin(ph)} 1000 ${y} T2300 ${y}`);});
   $("pg").setAttribute("opacity",.15+.12*Math.sin(t*1.6));
   const look=Math.sin(t*.7);P.head.setAttribute("transform",R(-12*look-6,820,520));if(P.eye){P.eye.setAttribute("ry",14);P.eye.setAttribute("rx",12);}if(P.lid)P.lid.setAttribute("height",0);
-  P.torso.setAttribute("transform",R(-3*look,720,860));};};
+  P.torso.setAttribute("transform",R(-3*look,720,860));P.arm.setAttribute("transform",R(14,820,600));P.fore.setAttribute("transform",R(58,905,780));};};
 
 // DAY 4 (1959): Tripp opens a drawer — flames that aren't there
 SC.drawer=()=>{ wall("#7a5a48","#3e2f2a","#191514");
@@ -3852,7 +4003,7 @@ SC.mirror=()=>{ wall("#5f6f72","#2f3a3c","#131819");
  el($("front"),"rect",{x:-300,y:1000,width:2700,height:400,fill:INK});
  const mot=t=>[8*Math.sin(t*1.3)+(Math.sin(t*.45)>.6?-18:0),20*Math.sin(t*.9)];
  return t=>{const [a,b]=mot(t),[a2,b2]=mot(t-.7);
-  place(P.root,760+b*.5,1080,1.05);P.head.setAttribute("transform",R(a,820,520));P.arm.setAttribute("transform",R(-20+b,10,-560));blink(P,t);
+  place(P.root,760+b*.5,1004,1.0);P.head.setAttribute("transform",R(a,820,520));P.arm.setAttribute("transform",R(-20+b,10,-560));blink(P,t);
   Rf.root.setAttribute("transform",`translate(${1400-b2*.4} 1060) scale(-.84 .84)`);Rf.head.setAttribute("transform",R(a2,820,520));Rf.arm.setAttribute("transform",R(-20+b2,10,-560));blink(Rf,t-.7);};};
 
 // DAY 5 (1964): a schoolboy at the blackboard can't add 7 + 4
@@ -3863,7 +4014,7 @@ SC.board=()=>{ wall("#8e8a7a","#4a4840","#1c1c1a");
  const P=standing($("mid"),{});
  el($("front"),"rect",{x:-300,y:1000,width:2700,height:400,fill:INK});
  return t=>{const c=(t%2.4)/2.4,qs=["?","12","?","9","?"];q.textContent=qs[Math.floor(t/2.4)%qs.length];q.setAttribute("opacity",c>.15&&c<.85?1:0);
-  place(P.root,560,1060,1.05);const scr=Math.sin(t*9)*(c>.85||c<.15?1:0);
+  place(P.root,560,1004,1.0);const scr=Math.sin(t*9)*(c>.85||c<.15?1:0);
   P.arm.setAttribute("transform",R(c<.85&&c>.15?-120:-160+10*scr,10,-560));P.head.setAttribute("transform",R(-6+4*Math.sin(t*.8),820,520));blink(P,t,6);};};
 
 // DAY 6: 100°F outside and John is shivering
@@ -3908,19 +4059,19 @@ SC.call=()=>callScene(false);SC.fall=()=>callScene(true);
 
 // FINAL: the brain's night shift — tiny cleaners mop out the week's junk
 SC.nightshift=()=>{ wall("#33475a","#1c2733","#0c1117");
- const P=seated($("mid"),{noeye:1});P.arm.setAttribute("opacity",0);if(P.lid)P.lid.remove();
- const br=el(P.head,"g",{transform:"translate(800 352) scale(.74) translate(-845 -375)"});
- const BP="M772 380 Q760 330 805 312 Q840 300 880 306 Q925 320 920 370 Q930 400 905 425 Q860 445 800 432 Q770 420 772 380Z";el(br,"path",{d:BP,fill:"#d9cfb4",stroke:"#8a8270","stroke-width":3});const bc=el($("svg").querySelector("defs"),"clipPath",{id:"bcl"});el(bc,"path",{d:BP});const inner=el(br,"g",{"clip-path":"url(#bcl)"});
- const rr=(s=>()=>(s=(s*9301+49297)%233280)/233280)(5);const junk=[];for(let i=0;i<30;i++)junk.push(el(inner,"rect",{x:780+rr()*130,y:318+rr()*105,width:6,height:6,fill:"#c9a227"}));
- const wave=el(inner,"path",{fill:"#5fd0c4",opacity:.55});
- const crew=[0,1,2].map(i=>{const g=el(inner,"g",{});el(g,"circle",{cx:0,cy:-14,r:3.2,fill:INK});el(g,"rect",{x:-2.6,y:-11,width:5.2,height:11,rx:2,fill:INK});const mop=el(g,"path",{d:"M2 -8 L9 3 M6 3 H13",stroke:INK,"stroke-width":1.6});return g;});
- const pup=el(P.head,"path",{d:"M884 372 q11 6 22 0",stroke:"#f1e6cf","stroke-width":4,fill:"none"});
- return t=>{const u=t/D,front=760+180*E(u/.85);
+ const P=seated($("mid"),{noeye:1,nolegs:1});P.arm.setAttribute("opacity",0);
+ const bg=el(P.head,"g",{transform:"translate(846 368) scale(.86) translate(-852 -366)"});const B=brain(bg,{id:"ns"});
+ const rr=(s=>()=>(s=(s*9301+49297)%233280)/233280)(5);const junk=[];for(let i=0;i<34;i++)junk.push(el(B.inner,"rect",{x:778+rr()*150,y:306+rr()*116,width:6,height:6,fill:"#c9a227"}));
+ const wave=el(B.inner,"path",{fill:"#5fd0c4",opacity:.55});
+ const crew=[0,1,2].map(i=>{const g=el(B.inner,"g",{});el(g,"circle",{cx:0,cy:-14,r:3.2,fill:INK});el(g,"rect",{x:-2.6,y:-11,width:5.2,height:11,rx:2,fill:INK});el(g,"path",{d:"M2 -8 L9 3 M6 3 H13",stroke:INK,"stroke-width":1.6});return g;});
+ el(P.head,"path",{d:"M884 372 q11 6 22 0",stroke:"#f1e6cf","stroke-width":4,fill:"none"});
+ const zz=zText($("fx"));
+ return t=>{const u=t/D,front=760+190*E(u/.85);
   P.root.setAttribute("transform",`translate(${-1060+20*u} -470) scale(2.3)`);
-  wave.setAttribute("d",`M760 300 H${front} Q${front+8*Math.sin(t*4)} 370 ${front} 440 H760Z`);
+  wave.setAttribute("d",`M740 290 H${front} Q${front+8*Math.sin(t*4)} 370 ${front} 450 H740Z`);
   junk.forEach(j=>{const x=+j.getAttribute("x");j.setAttribute("opacity",x<front-6?0:1);});
-  crew.forEach((g,i)=>{const y=345+i*32,x=front-8+6*Math.sin(t*6+i*2);g.setAttribute("transform",`translate(${x} ${y}) scale(1.8)`);});
-  P.torso.setAttribute("transform",`translate(0 ${3*Math.sin(t*1.1)})`);};};
+  crew.forEach((g,i)=>{const y=340+i*30,x=front-8+6*Math.sin(t*6+i*2);g.setAttribute("transform",`translate(${x} ${y}) scale(1.8)`);});
+  P.torso.setAttribute("transform",`translate(0 ${3*Math.sin(t*1.1)})`);zz(t,1350,420,.3);};};
 
 // FINAL: keep what matters, toss the rest
 SC.folders=()=>{ wall("#3a4a5e","#1f2834","#0e1218");
@@ -3950,12 +4101,192 @@ SC.dog=()=>{ wall("#d9b56e","#8a6a3e","#2e2a24");
   const toss=cl((c-.78)/.2);tr.setAttribute("cx",1430-260*toss);tr.setAttribute("cy",560-160*Math.sin(Math.PI*toss)+120*toss);tr.setAttribute("opacity",c>.78?1:0);
   P.arm.setAttribute("transform",R(c>.3&&c<.75?-80:-30-50*toss,10,-560));P.head.setAttribute("transform",R(6,820,520));blink(P,t);};};
 
+// ======================= EP7 v2 · JOHN & MIA =======================
+function kid(par,o={}){const K=standing(par,{pony:1,dress:1,...o});return K;}
+function phoneIcon(par,x,y,s=1,glow="#cfe6ff"){const g=el(par,"g",{transform:`translate(${x} ${y}) scale(${s})`});el(g,"rect",{x:-34,y:-62,width:68,height:124,rx:12,fill:INK});const scr=el(g,"rect",{x:-27,y:-52,width:54,height:100,rx:6,fill:glow});return {g,scr};}
+function redBike(par,x,y,s=1){const g=el(par,"g",{transform:`translate(${x} ${y}) scale(${s})`});const C="#e0443a";
+ const wh=[-110,110].map(cx=>{const w=el(g,"g",{});el(w,"circle",{cx,cy:0,r:70,fill:"none",stroke:INK,"stroke-width":12});el(w,"circle",{cx,cy:0,r:8,fill:INK});
+  for(let a=0;a<6;a++)el(w,"path",{d:`M${cx} 0 L${cx+64*Math.cos(a*Math.PI/3)} ${64*Math.sin(a*Math.PI/3)}`,stroke:INK,"stroke-width":3});return [w,cx];});
+ el(g,"path",{d:"M-110 0 L-20 -90 L80 -90 L110 0 M-20 -90 L10 0 L80 -90 M-20 -90 L-34 -128 M-58 -132 H-6 M80 -90 L92 -150 L130 -158",fill:"none",stroke:C,"stroke-width":14,"stroke-linecap":"round","stroke-linejoin":"round"});
+ el(g,"path",{d:"M100 -150 H176 L166 -100 H110 Z",fill:"none",stroke:C,"stroke-width":8});                                      // basket
+ for(let i=0;i<3;i++)el(g,"path",{d:`M${116+i*20} -146 V-104`,stroke:C,"stroke-width":4});
+ return {g,wh};}
+
+// SETUP: John at the desk; a photo of Mia next to the screens
+SC.photo=()=>{ wall("#c9b48c","#7c6a52","#2c2e2f");
+ el($("glow"),"ellipse",{cx:1300,cy:650,rx:260,ry:180,fill:"#ffd28a",opacity:.45,filter:"url(#soft)"});
+ const m=monitor($("mid"),1420,330,330,210,"#9fd3ff");
+ const fr=el($("mid"),"g",{transform:"translate(1240 840)"});el(fr,"path",{fill:INK,d:"M-110 0 L-96 -230 H96 L110 0Z"});el(fr,"rect",{x:-84,y:-214,width:168,height:196,fill:"#f3dcaa"});
+ const K=kid(el(fr,"g",{transform:"translate(-6 -22) scale(.24)"}),{});
+ el(fr,"path",{fill:INK,d:"M60 0 L40 30 H-40 L-60 0Z"});
+ const P=seated($("mid"),J);place(P.root,-80,0,1);desk($("front"));
+ return t=>{const u=t/D,reach=E((u-.25)/.25)*(1-E((u-.8)/.15));
+  P.arm.setAttribute("transform",R(-6*reach,820,600));P.fore.setAttribute("transform",R(-6*reach,905,780));
+  P.head.setAttribute("transform",R(6+4*E((u-.2)/.2),820,520));blink(P,t,8);K.head.setAttribute("transform",R(2*Math.sin(t),820,520));};};
+
+// SETUP: Mia presses her nose to the bike-shop window
+SC.bikewindow=()=>{ wall("#6a5a7a","#352d40","#141218");
+ el($("glow"),"rect",{x:900,y:220,width:900,height:560,fill:"#ffcf7a",opacity:.45,filter:"url(#soft)"});
+ el($("back"),"rect",{x:940,y:250,width:820,height:520,fill:"#f6dcb0"});
+ const bk=redBike($("back"),1360,690,1.25);
+ const tag=el($("back"),"g",{});el(tag,"path",{d:"M1520 460 L1560 400",stroke:INK,"stroke-width":3});el(tag,"rect",{x:1530,y:460,width:110,height:56,rx:6,fill:CREAM,stroke:INK,"stroke-width":3});
+ const pt=el(tag,"text",{x:1585,y:500,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":30,fill:INK});pt.textContent="$480";
+ el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M900 210 H1800 V1046 H900Z M940 250 V770 H1760 V250Z"});
+ el($("mid"),"rect",{x:880,y:150,width:940,height:70,fill:INK});const sg=el($("mid"),"text",{x:1350,y:200,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":44,fill:"#ffcf7a"});sg.textContent="BIKES";
+ const fog=el($("fx"),"ellipse",{cx:920,cy:560,rx:26,ry:18,fill:"#fff",opacity:0});
+ const M=kid($("mid"),{});place(M.root,760,1046,.62);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{const u=t/D,lean=E(u/.25);M.body.setAttribute("transform",R(7*lean,0,-20));M.head.setAttribute("transform",R(-6*lean,820,520));blink(M,t,4);
+  const br=.5+.5*Math.sin(t*1.6);fog.setAttribute("opacity",.35*lean*br);fog.setAttribute("rx",20+12*br);
+  tag.setAttribute("transform",R(4*Math.sin(t*1.2),1560,400));};};
+
+// DAY 1: superman mode — backlog melts, papers fly to the done tray
+SC.euphoria=()=>{ wall("#e6cf8a","#a08450","#3a3428");
+ el($("glow"),"ellipse",{cx:1250,cy:480,rx:520,ry:300,fill:"#fff1a0",opacity:.45,filter:"url(#soft)"});
+ const m1=monitor($("mid"),1000,330,300,190,"#9fd3ff"),m2=monitor($("mid"),1340,310,330,210,"#9fd3ff");
+ const ticks=[];[[1000,330,300,190],[1340,310,330,210]].forEach(([x,y,w,h])=>{for(let i=0;i<4;i++)ticks.push(el($("mid"),"path",{d:`M${x+30} ${y+40+i*40} l14 14 l26 -28`,fill:"none",stroke:"#2a8a56","stroke-width":8,"stroke-linecap":"round",opacity:0}));});
+ const stack=el($("mid"),"g",{});const sheets=[];for(let i=0;i<14;i++)sheets.push(el(stack,"rect",{x:1720,y:822-i*9,width:150,height:9,fill:i%2?CREAM:"#e6dcc4",stroke:INK,"stroke-width":2}));
+ const fly=[0,1,2,3,4].map(()=>el($("fx"),"rect",{width:90,height:60,fill:CREAM,stroke:INK,"stroke-width":3,opacity:0}));
+ const P=seated($("mid"),J);place(P.root,-40,0,1);desk($("front"));
+ return t=>{const u=t/D;sheets.forEach((sh,i)=>sh.setAttribute("opacity",i<14-Math.floor(13*u)?1:0));
+  ticks.forEach((k,i)=>k.setAttribute("opacity",E((u-.08-i*.1)/.05)));
+  fly.forEach((f,i)=>{const c=((t*.9+i/5)%1),x=1790-760*c,y=780-300*Math.sin(Math.PI*c);f.setAttribute("x",x);f.setAttribute("y",y);f.setAttribute("opacity",c<.95?1:0);f.setAttribute("transform",R(360*c,x+45,y+30));});
+  P.fore.setAttribute("transform",`translate(${12*Math.sin(t*22)} ${6*Math.abs(Math.sin(t*17))})`);P.head.setAttribute("transform",R(-4+5*Math.sin(t*3),820,520));
+  P.jaw.setAttribute("transform",R(8*Math.abs(Math.sin(t*4)),880,440));P.torso.setAttribute("transform",`translate(0 ${-4*Math.abs(Math.sin(t*3))})`);blink(P,t);};};
+
+// DAY 2: split screen — he snaps at Mia and hangs up
+SC.miacall=()=>{ wall("#8a7f74","#463f3a","#1a1817");
+ el($("back"),"rect",{x:960,y:-300,width:1300,height:1700,fill:"#c9b8e0",opacity:.55});
+ const mia=el($("mid"),"g",{});el(mia,"path",{fill:INK,d:"M1180 860 H1820 V900 H1180Z M1200 900 h30 v150 h-30Z M1770 900 h30 v150 h-30Z"});  // bed
+ const st=el(mia,"g",{});[[1500,240,"#ffd23f"],[1600,200,"#ff8fb1"],[1700,260,"#8fd3ff"]].forEach(([x,y,c])=>el(st,"path",{d:`M${x} ${y-24} l7 17 l18 1 l-14 11 l5 18 l-16 -10 l-16 10 l5 -18 l-14 -11 l18 -1Z`,fill:c,opacity:.9}));
+ const M=kid(mia,{});place(M.root,1420,1046,.66);
+ const mph=phoneIcon(mia,0,0,.45,"#cfe6ff");
+ const P=seated($("mid"),J);place(P.root,-200,0,1);
+ el($("front"),"path",{fill:INK,d:"M-300 840 H948 V870 H-300Z M240 868 h34 l6 178 h-46Z"});el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ const jph=phoneIcon($("mid"),0,0,.55);
+ el($("front"),"rect",{x:948,y:-300,width:24,height:1700,fill:INK});
+ const zig=el($("fx"),"path",{fill:"none",stroke:"#ff3b2f","stroke-width":8,"stroke-linejoin":"round",opacity:0,d:"M820 240 l26 -34 l18 26 l26 -38 l18 28"});
+ return t=>{const u=t/D,hang=E((u-.5)/.08),sad=E((u-.55)/.2);
+  const tk=talk(t)*(u<.5?1:0);P.jaw.setAttribute("transform",R(14*tk,880,440));P.head.setAttribute("transform",R(-6*(1-hang)+10*sad,820,520));
+  P.arm.setAttribute("transform",R(-75*(1-hang),820,600));P.fore.setAttribute("transform",R(-95*(1-hang),905,780));
+  jph.g.setAttribute("transform",`translate(${(1-hang)*588+hang*840} ${(1-hang)*418+hang*826}) scale(.5) rotate(${hang*90})`);
+  zig.setAttribute("opacity",(u>.2&&u<.5)?1:0);
+  const mt=talk(t*1.2)*(u<.2?1:0);M.jaw.setAttribute("transform",R(10*mt,880,440));M.head.setAttribute("transform",R(12*sad,820,520));M.arm.setAttribute("transform",R(-140+60*sad,10,-578));
+  mph.g.setAttribute("transform",`translate(${1452+60*sad} ${600+160*sad}) scale(.42) rotate(${-20+80*sad})`);blink(M,t,6*sad);blink(P,t);};};
+
+// DAY 5: Mia calls again; the phone rings, he just stares
+SC.missed=()=>{ wall("#4a4f5a","#262a31","#101216");
+ el($("glow"),"ellipse",{id:"pg",cx:1260,cy:790,rx:200,ry:120,fill:"#cfe6ff",opacity:.5,filter:"url(#soft)"});
+ const ph=el($("mid"),"g",{});el(ph,"rect",{x:-110,y:-24,width:220,height:48,rx:12,fill:INK});const scr=el(ph,"rect",{x:-100,y:-18,width:200,height:36,rx:8,fill:"#cfe6ff"});
+ const nm=el(ph,"text",{x:0,y:12,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":30,fill:INK});nm.textContent="MIA";
+ const ring=el($("fx"),"g",{fill:"none",stroke:CREAM,"stroke-width":6,"stroke-linecap":"round"});["M-150 -30 q-16 30 0 60","M150 -30 q16 30 0 60"].forEach(d=>el(ring,"path",{d}));
+ const P=seated($("mid"),{});place(P.root,-60,0,1);P.arm.setAttribute("opacity",0);desk($("front"));
+ return t=>{const buzz=(t%1.8)<1.2?1:0;ph.setAttribute("transform",`translate(${1260+5*Math.sin(t*60)*buzz} ${810}) rotate(${2*Math.sin(t*50)*buzz})`);
+  ring.setAttribute("transform","translate(1260 810)");ring.setAttribute("opacity",buzz);$("pg").setAttribute("opacity",.3+.25*buzz);
+  P.head.setAttribute("transform",R(16+1*Math.sin(t*.6),820,520));if(P.eye){P.eye.setAttribute("ry",12);}if(P.lid)P.lid.setAttribute("height",6);};};
+
+// DAY 7: John wheels the red bike out of the shop
+SC.bikeshop=()=>{ wall("#e0b070","#946a40","#30281f");
+ el($("back"),"rect",{x:1240,y:200,width:600,height:620,fill:"#f6dcb0"});
+ el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M1210 170 H1870 V1046 H1210Z M1240 200 V1046 H1840 V200Z"});
+ const bk=redBike($("mid"),0,0,1.0);
+ const P=standing($("mid"),{});
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{const u=t/D,x=1500-900*E(u/.9),sway=3*Math.sin(t*1.7)+2*Math.sin(t*3.1);
+  place(P.root,x+180,1046,.9,true);P.body.setAttribute("transform",R(sway,0,-20));P.legF.setAttribute("transform",R(12*Math.sin(t*6),20,-350));P.legB.setAttribute("transform",R(-12*Math.sin(t*6),-20,-350));
+  P.arm.setAttribute("transform",R(-55,10,-578));P.head.setAttribute("transform",R(8+4*Math.sin(t*1.3),820,520));blink(P,t,10);
+  bk.g.setAttribute("transform",`translate(${x} 976) scale(.95)`);bk.wh.forEach(([w,cx])=>w.setAttribute("transform",R(-(1500-x)*.8,cx,0)));};};
+
+// DAY 7: Mia's party — balloons, cake, she sees the bike
+SC.party=()=>{ wall("#9fc6e0","#5f86a0","#22313c");
+ el($("back"),"circle",{cx:380,cy:220,r:90,fill:"#fff1b8"});
+ const fence=el($("back"),"g",{});for(let x=-200;x<2300;x+=70)el(fence,"rect",{x,y:640,width:46,height:420,rx:8,fill:"#3a4f5c",opacity:.6});
+ const balloons=[["#ff5a5a",300,330],["#ffd23f",380,300],["#7fd1ff",460,340],["#ff8fb1",1440,320],["#9b5bff",1520,290]].map(([c,x,y])=>{const g=el($("mid"),"g",{});el(g,"path",{d:`M${x} ${y+60} Q${x+10} ${y+180} ${x-6} ${y+300}`,stroke:INK,"stroke-width":3,fill:"none"});el(g,"ellipse",{cx:x,cy:y,rx:42,ry:54,fill:c});return [g,x,y];});
+ el($("mid"),"path",{fill:INK,d:"M260 840 H620 V860 H260Z M290 860 h18 v186 h-18Z M572 860 h18 v186 h-18Z"});                     // table
+ el($("mid"),"path",{fill:INK,d:"M360 840 V770 H520 V840Z"});el($("mid"),"rect",{x:352,y:760,width:176,height:16,rx:6,fill:"#ff8fb1"});
+ const fl=[0,1,2,3,4,5,6,7].map(i=>el($("fx"),"ellipse",{cx:378+i*18,cy:738,rx:5,ry:9,fill:"#ffb23f"}));[0,1,2,3,4,5,6,7].forEach(i=>el($("mid"),"rect",{x:375+i*18,y:742,width:6,height:22,fill:CREAM}));
+ const bk=redBike($("mid"),1250,976,.95);
+ const M=kid($("mid"),{});const K2=kid($("mid"),{pony:0});place(K2.root,700,1046,.58);
+ const P=standing($("mid"),{});place(P.root,1700,1046,.86,true);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{const u=t/D,run=E((u-.1)/.4),x=880+300*run,jump=u>.55?Math.abs(Math.sin(t*7))*26:0;
+  place(M.root,x,1046-jump,.62);M.legF.setAttribute("transform",R(18*Math.sin(t*10)*(run<1?1:0),20,-350));M.legB.setAttribute("transform",R(-18*Math.sin(t*10)*(run<1?1:0),-20,-350));
+  M.arm.setAttribute("transform",R(u>.55?-150:-20,10,-578));M.jaw.setAttribute("transform",R(u>.55?16:0,880,440));
+  balloons.forEach(([g,bx,by],i)=>g.setAttribute("transform",`translate(${6*Math.sin(t*1.2+i)} ${5*Math.sin(t*1.7+i)})`));
+  fl.forEach((f,i)=>f.setAttribute("ry",8+3*Math.sin(t*14+i)));
+  K2.arm.setAttribute("transform",R(-120+20*Math.sin(t*6),10,-578));P.head.setAttribute("transform",R(10+3*Math.sin(t),820,520));blink(P,t,12);P.body.setAttribute("transform",R(2*Math.sin(t*1.3),0,-20));};};
+
+// DAY 7: on the couch watching her ride — then he tips over, asleep
+function couchScene(fallAsleep){ wall("#c7a27a","#7a5f46","#251e18");
+ el($("back"),"rect",{x:1180,y:180,width:620,height:420,fill:"#bfe3f2"});const sun=el($("glow"),"rect",{id:"wg",x:1150,y:150,width:680,height:480,fill:"#fff1c0",opacity:.45,filter:"url(#soft)"});
+ const kid2=el($("back"),"g",{});const bk=redBike(kid2,0,0,.36);const Mk=kid(kid2,{});
+ el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M1160 160 H1820 V620 H1160Z M1180 180 V600 H1800 V180Z"});el($("mid"),"path",{d:"M1490 180 V600",stroke:INK,"stroke-width":12});
+ el($("mid"),"path",{fill:INK,d:"M260 900 V720 Q260 660 320 660 H1000 Q1060 660 1060 720 V900Z M240 900 H1080 V980 H240Z M270 980 h30 v66 h-30Z M1020 980 h30 v66 h-30Z"});
+ el($("mid"),"path",{fill:"#8a6f58",d:"M300 760 Q300 720 340 720 H500 Q530 724 528 760Z"});                                     // cushion
+ const P=seated($("mid"),{});place(P.root,0,30,1);P.arm.setAttribute("opacity",0);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ const zz=zText($("fx"));
+ return t=>{const u=t/D,bx=1200+((t*140)%700);kid2.setAttribute("transform",`translate(${bx} 560)`);bk.g.setAttribute("transform","translate(0 0) scale(.36)");
+  Mk.root.setAttribute("transform","translate(10 -20) scale(.24)");Mk.arm.setAttribute("transform",R(-140,10,-578));
+  if(!fallAsleep){P.head.setAttribute("transform",R(4+10*E((u-.6)/.4),820,520));blink(P,t,10+12*E((u-.5)/.5));P.jaw.setAttribute("transform",R(6*talk(t)*(1-u),880,440));return;}
+  const f=E((u-.12)/.3);P.torso.setAttribute("transform",R(-78*f,640,860));P.head.setAttribute("transform",R(10-14*f,820,520));if(P.lid)P.lid.setAttribute("height",f>.2?26:16);
+  const dim=E((u-.45)/.4);$("cam").setAttribute("opacity",1-.5*dim);$("wg").setAttribute("opacity",.45*(1-dim));zz(t,560,520,.5*D);};}
+SC.couch=()=>couchScene(false);SC.couchfall=()=>couchScene(true);
+
+// FINAL: morning — the drawing on the nightstand: DADDY, SLEEP MORE
+SC.drawing=()=>{ wall("#e8d6b0","#a88f68","#3a3226");
+ el($("glow"),"ellipse",{cx:1100,cy:520,rx:520,ry:320,fill:"#fff1c0",opacity:.5,filter:"url(#soft)"});
+ el($("mid"),"path",{fill:INK,d:"M560 760 H1640 V800 H560Z M600 800 h40 v246 h-40Z M1560 800 h40 v246 h-40Z"});                     // nightstand
+ const pap=el($("mid"),"g",{transform:"translate(1100 600) rotate(-4)"});el(pap,"rect",{x:-300,y:-200,width:600,height:380,fill:"#fbf6ea",stroke:INK,"stroke-width":4});
+ const txt=el(pap,"text",{x:0,y:-120,"text-anchor":"middle","font-family":"Comic Sans MS,Comic Neue,DejaVu Sans,sans-serif","font-weight":"700","font-size":52,fill:"#3a6fd8"});txt.textContent="DADDY, SLEEP MORE";
+ const dr=el(pap,"g",{fill:"none","stroke-linecap":"round","stroke-linejoin":"round"});
+ const lines=[["M-150 120 m-60 0 a60 60 0 1 0 120 0 a60 60 0 1 0 -120 0","#e0443a"],["M110 120 m-60 0 a60 60 0 1 0 120 0 a60 60 0 1 0 -120 0","#e0443a"],
+  ["M-150 120 L-40 30 L80 30 L110 120 M-40 30 L-10 120 L80 30","#e0443a"],["M-30 -10 L-20 30 M-30 -10 L20 30 M-30 -10 L-60 20 M-30 -10 L0 -40","#222"],["M-30 -60 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0","#222"],
+  ["M-48 -66 l4 4 M-14 -66 l-4 4 M-40 -48 q10 8 20 0","#222"]];
+ const paths=lines.map(([d,c])=>{const p=el(dr,"path",{d,stroke:c,"stroke-width":7});const L=900;p.setAttribute("stroke-dasharray",L);p.setAttribute("stroke-dashoffset",L);return p;});
+ return t=>{const u=t/D;paths.forEach((p,i)=>p.setAttribute("stroke-dashoffset",900*(1-E((u-.05-i*.06)/.2))));txt.setAttribute("opacity",E((u-.02)/.1));};};
+
+// END CARD: WATCH NEXT — dog does the trick, a frame for the previous video
+SC.endcard=()=>{ wall("#2e3c4c","#1a2430","#0b0f14");
+ el($("glow"),"rect",{x:1000,y:240,width:760,height:430,fill:"#ffd23f",opacity:.25,filter:"url(#soft)"});
+ const fr=el($("mid"),"g",{});el(fr,"rect",{x:1020,y:260,width:720,height:405,rx:18,fill:"#0b0f14",stroke:CREAM,"stroke-width":8});
+ el(fr,"path",{d:"M1340 400 L1440 462 L1340 524Z",fill:"#ffd23f",opacity:.9});
+ const lb=el($("mid"),"text",{x:1380,y:220,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":64,fill:"#ffd23f"});lb.textContent="WATCH NEXT";
+ const dg=el($("mid"),"g",{});const body=el(dg,"path",{fill:INK,d:"M-130 0 Q-150 -120 -60 -150 L60 -160 Q110 -165 120 -120 L130 0 H90 L85 -60 L-40 -60 L-60 0Z"});
+ const hd=el(dg,"g",{});el(hd,"path",{fill:INK,d:"M90 -140 Q80 -160 100 -175 L120 -150Z"});el(hd,"circle",{cx:150,cy:-200,r:48,fill:INK});
+ el(hd,"path",{fill:INK,d:"M176 -226 Q232 -224 246 -200 Q252 -178 230 -172 L178 -168Z"});el(hd,"circle",{cx:246,cy:-200,r:9,fill:INK});
+ el(hd,"path",{fill:INK,d:"M120 -236 Q96 -226 98 -190 Q100 -160 118 -150 Q126 -190 140 -226Z"});el(hd,"circle",{cx:172,cy:-212,r:6,fill:"#f1e6cf"});
+ const tail=el(dg,"path",{fill:"none",stroke:INK,"stroke-width":18,"stroke-linecap":"round",d:"M-130 -100 Q-200 -160 -190 -230"});
+ const paw=el(dg,"path",{fill:INK,d:"M90 -110 L160 -70 L150 -50 L80 -90Z"});
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{const c=(t%2.6)/2.6,pw=E((c-.25)/.12)*(1-E((c-.75)/.12));dg.setAttribute("transform","translate(520 1046) scale(1.6)");
+  paw.setAttribute("transform",R(-60*pw,90,-100));tail.setAttribute("transform",R(18*Math.sin(t*12),-130,-100));hd.setAttribute("transform",R(5*Math.sin(t*2)-6*pw,120,-150));
+  lb.setAttribute("opacity",.75+.25*Math.sin(t*3));};};
+
+// DAY 5 (1963): count backward by sevens — 93, 86, 79, 72, 65… then nothing
+SC.count=()=>{ wall("#8e8a7a","#4a4840","#1c1c1a");
+ const bb=el($("mid"),"g",{});el(bb,"rect",{x:760,y:150,width:1000,height:560,fill:INK});el(bb,"rect",{x:790,y:180,width:940,height:500,fill:"#2f5a44"});
+ const nums=["100","93","86","79","72","65","..."].map((n,i)=>{const x=850+(i%3)*300,y=300+Math.floor(i/3)*160;const tx=el($("mid"),"text",{x,y,"font-family":"Georgia,DejaVu Serif,serif","font-size":100,fill:CREAM,opacity:0});tx.textContent=n;return tx;});
+ const P=standing($("mid"),{});
+ el($("front"),"rect",{x:-300,y:1004,width:2700,height:400,fill:INK});
+ return t=>{const u=t/D;nums.forEach((n,i)=>n.setAttribute("opacity",E((u-.04-i*.11)/.04)*(i==6?.6+.4*Math.sin(t*4):.92)));
+  place(P.root,520,1004,1.0);const stuck=u>.7;P.arm.setAttribute("transform",R(stuck?-160+8*Math.sin(t*9):-118,10,-578));P.head.setAttribute("transform",R(stuck?-10:-4,820,520));blink(P,t,stuck?8:4);};};
+
 const upd=(SC[SCENE]||SC.tripp)();
 const DIR=(SCENE.length%2)?1:-1;
-window.seek=t=>{const u=E(t/D),z=1+0.07*u,dx=DIR*36*(u-.5);
- $("cam").setAttribute("transform",`translate(960 540) scale(${z}) translate(-960 -540)`);
- $("back").setAttribute("transform",`translate(${dx*0.4} 0)`);$("shad").setAttribute("transform",`translate(${dx*0.55} 0)`);$("glow").setAttribute("transform",`translate(${dx*0.8} 0)`);
- $("mid").setAttribute("transform",`translate(${dx} ${2*Math.sin(t*1.6)})`);$("fx").setAttribute("transform",`translate(${dx} 0)`);$("front").setAttribute("transform",`translate(${dx*1.35} 0)`);
+const CAMS={stapler:"shake",shiver:"shake",car:"shake",blackout:"in",alarm7:"in",mirror:"in",coffee:"in",drawing:"in",photo:"in",missed:"in",walls:"drift",
+ nightshift:"drift",fall:"out",couchfall:"out",party:"pan",route:"pan",bikewindow:"in",euphoria:"pan",redlight:"pan",bet:"out",miacall:"drift",endcard:"drift",dog:"drift"};
+const CAM=Q.get("cam")||CAMS[SCENE]||(SCENE.length%3==0?"out":"in");
+window.seek=t=>{const u=E(t/D);let z=1+0.07*u,dx=DIR*36*(u-.5),jx=0,jy=0,rot=0;
+ if(CAM=="in"){z=1+0.11*u;dx=DIR*24*(u-.5);}
+ else if(CAM=="out"){z=1.12-0.11*u;dx=-DIR*24*(u-.5);}
+ else if(CAM=="pan"){z=1.07;dx=DIR*90*(u-.5);}
+ else if(CAM=="drift"){z=1.05+0.025*Math.sin(t*.7);dx=26*Math.sin(t*.45);}
+ else if(CAM=="shake"){z=1.04+0.05*u;dx=DIR*20*(u-.5);jx=5*Math.sin(t*13.1)+3*Math.sin(t*21.7);jy=4*Math.sin(t*17.3+1)+2*Math.sin(t*29.1);rot=.35*Math.sin(t*9.3);}
+ jx+=1.6*Math.sin(t*1.9);jy+=1.2*Math.sin(t*1.3+2);                                                                     // лёгкое «ручное» дыхание камеры всегда
+ $("cam").setAttribute("transform",`translate(${960+jx} ${540+jy}) rotate(${rot}) scale(${z}) translate(-960 -540)`);
+  $("back").setAttribute("transform",`translate(${dx*0.3} 0)`);$("shad").setAttribute("transform",`translate(${dx*0.45} 0)`);$("glow").setAttribute("transform",`translate(${dx*0.7} 0)`);
+ $("mid").setAttribute("transform",`translate(${dx} ${2*Math.sin(t*1.6)})`);$("fx").setAttribute("transform",`translate(${dx} 0)`);$("front").setAttribute("transform",`translate(${dx*1.5} 0)`);
  upd(t);};
 window.seek(0);window.READY=true;
 }

@@ -1,0 +1,25 @@
+name: Проверка графиков (служебная)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  gfx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
+      IN_DIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libcairo2-dev libpango1.0-dev pkg-config
+          pip install -q manim scipy pillow opencv-python-headless
+          python gfx_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gfx-previews
+          path: previews/
