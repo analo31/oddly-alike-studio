@@ -2312,7 +2312,7 @@ for k in range(len(SH)):
     if HOST[k]:
         _hc += 1
         if _hc % 2 == 1 and _rr.random() < 0.75: _side = "R" if _side == "L" else "L"     # герой перелетает на другую сторону
-        SPOT.append(_side); HSIZE.append(1.0 if str(SH[k].get("act", "")) == "close" else (0.66 if vk == "b3d" else (0.86 if vk in TEXTY else 0.78)))
+        SPOT.append("R" if str(SH[k].get("act", "")) == "close" else _side); HSIZE.append(1.0 if str(SH[k].get("act", "")) == "close" else (0.66 if vk == "b3d" else (0.86 if vk in TEXTY else 0.78)))
     elif vk == "real":
         _realc += 1
         if True:                   # герой-комментатор в углу поверх реального видео
@@ -4544,7 +4544,7 @@ for f in (range(int(VT0*FPS), int(VT1*FPS)) if VERT else range(NF)):
         if S7 == "B" and mood == 8: mood = 0                                  # у ракурса B нет кадра «удивлён»
         mc = mouth_code(float(talk[f]), f, S7) if mood != 4 else 0
         cut_ = S7 in ("A", "D")
-        hh = H*(0.92 if S7 == "D" else (0.80 if cut_ else 0.80))*size*((1.08 if S7 == "D" else 1.3) if close_ else 1.0)
+        hh = H*(0.92 if S7 == "D" else (0.80 if cut_ else 0.80))*size*((0.96 if S7 == "D" else 1.2) if close_ else 1.0)
         im = host_img(S7, mood, mc, hh, mir)
         bx = im.width/2; x = tx_ + ox
         if cut_:                                                              # по пояс / крупно: низ картинки = низ кадра
