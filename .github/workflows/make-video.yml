@@ -20,6 +20,7 @@ jobs:
       PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
       QA_LITE: "1"
       PYTHONUNBUFFERED: "1"
+      PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +42,7 @@ jobs:
         run: |
           pip install -q --upgrade pip
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers==4.46.3" accelerate snac soundfile scipy pillow opencv-python-headless huggingface_hub manim playwright
+          pip install -q "transformers==4.46.3" accelerate snac soundfile gradio_client "huggingface_hub<1.0" scipy pillow opencv-python-headless huggingface_hub manim playwright
           pip install -q llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
           python -m playwright install --with-deps chromium
 
