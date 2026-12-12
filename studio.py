@@ -1811,7 +1811,7 @@ def tpl_bac(sc, z, w, label=None, upto=17, val="0.05%"):
     dot = Dot(pts[0], radius=0.13, color=CORAL)
     sc.play(Create(ax), FadeIn(ticks), run_time=0.5); sc.play(LaggedStart(*[FadeIn(l) for l in lines], lag_ratio=0.3), run_time=0.6)
     sc.play(Create(curve), MoveAlongPath(dot, curve), run_time=2.4, rate_func=linear)
-    tag_ = fit(T(val, 54, YEL), w*0.35).next_to(dot, UL, buff=0.15)
+    tag_ = fit(T(val, 54, YEL), w*0.3).next_to(dot, DR if upto < 20 else UL, buff=0.2)          # 17 ч: подпись справа снизу — не налезает на линии лимитов
     sc.play(Flash(dot, color=YEL, line_length=0.3), FadeIn(tag_, scale=1.4), run_time=0.5)
 
 def tpl_bars(sc, z, w, label=None, a="SLEPT", b="NO SLEEP", va=1.0, vb=1.6, big="+60%", what="AMYGDALA (BRAIN'S ALARM)"):
@@ -1864,7 +1864,7 @@ def tpl_survival(sc, z, w, label=None):
     t11 = fit(T("11", 26, YEL), 0.6).move_to([X(11), o[1] - 0.3, 0]); t32 = fit(T("32", 26, YEL), 0.6).move_to([X(32), o[1] - 0.3, 0])
     sc.play(Create(ax), run_time=0.5); sc.play(Create(curve), run_time=2.3, rate_func=linear)
     sc.play(FadeIn(band), FadeIn(t11, shift=UP*0.2), FadeIn(t32, shift=UP*0.2), run_time=0.5)
-    z0 = fit(T("0", 60, CORAL), 0.8).next_to([X(33), Y(0), 0], UP, buff=0.2); sc.play(FadeIn(z0, scale=1.6), run_time=0.4)
+    z0 = fit(T("0", 60, CORAL), 0.8).move_to([X(29), Y(0.3), 0]); sc.play(FadeIn(z0, scale=1.6), run_time=0.4)
 
 def tpl_waves(sc, z, w, label=None):
     """галлюцинации волнами — каждые ~90 минут, как ритм сна"""
@@ -1985,8 +1985,7 @@ def tpl_hormones(sc, z, w, label=None):
     ra, rb = bar(-gap/2, CORAL), bar(gap/2, TEAL)
     na = VGroup(fit(T("GHRELIN", 26, CREAM, MEDIUM), bw*1.9), fit(T("\"I'M HUNGRY\"", 20, GREY_B, MEDIUM), bw*1.9)).arrange(DOWN, buff=0.08).next_to(base + LEFT*gap/2, DOWN, buff=0.18)
     nb = VGroup(fit(T("LEPTIN", 26, CREAM, MEDIUM), bw*1.9), fit(T("\"I'M FULL\"", 20, GREY_B, MEDIUM), bw*1.9)).arrange(DOWN, buff=0.08).next_to(base + RIGHT*gap/2, DOWN, buff=0.18)
-    ln = DashedLine(base + LEFT*(gap/2 + bw*0.8) + UP*h0, base + RIGHT*(gap/2 + bw*0.8) + UP*h0, color=GREY_B, stroke_width=3, dash_length=0.1)
-    sc.play(FadeIn(ra), FadeIn(rb), FadeIn(na), FadeIn(nb), Create(ln), run_time=0.6)
+    sc.play(FadeIn(ra), FadeIn(rb), FadeIn(na), FadeIn(nb), run_time=0.6)
     sc.play(ra.animate.stretch_to_fit_height(h0*1.28).move_to(base + LEFT*gap/2, aligned_edge=DOWN),
             rb.animate.stretch_to_fit_height(h0*0.82).move_to(base + RIGHT*gap/2, aligned_edge=DOWN), run_time=1.2, rate_func=rate_functions.ease_out_back)
     ta = fit(T("+28%", 54, CORAL), bw*1.6).next_to(ra, UP, buff=0.15); tb = fit(T("−18%", 54, TEAL), bw*1.6).next_to(rb, UP, buff=0.15)
@@ -2000,7 +1999,7 @@ def tpl_reality(sc, z, w, label=None, merged=False):
     s = min(1.0, w/6.5); r = 1.25*s; c = z + DOWN*0.3
     a = Circle(radius=r, fill_color=TEAL, fill_opacity=0.55, stroke_color=TEAL, stroke_width=5).move_to(c + LEFT*1.6*s)
     b = Circle(radius=r, fill_color=PURP, fill_opacity=0.55, stroke_color=PURP, stroke_width=5).move_to(c + RIGHT*1.6*s)
-    ta = fit(T("REAL", 34, WHITE), 1.8*s).move_to(a); tb = fit(T("DREAM", 34, WHITE), 1.8*s).move_to(b)
+    ta = fit(T("REAL", 34, TEAL), 1.6*s).next_to(a, UP, buff=0.2); tb = fit(T("DREAM", 34, PURP), 1.6*s).next_to(b, DOWN, buff=0.2)
     sc.play(FadeIn(a, scale=0.6), FadeIn(b, scale=0.6), FadeIn(ta), FadeIn(tb), run_time=0.6)
     d = 1.15*s if not merged else 1.45*s
     sc.play(VGroup(a, ta).animate.shift(RIGHT*d), VGroup(b, tb).animate.shift(LEFT*d), run_time=1.6, rate_func=rate_functions.ease_in_out_sine)
@@ -2016,7 +2015,7 @@ def tpl_fiction(sc, z, w, label=None):
     p = person_icon(1.1*s, CREAM).move_to(z + UP*1.0 + LEFT*1.9*s)
     t1 = fit(T("JOHN = FICTION", 46, CREAM), w*0.6).next_to(p, RIGHT, buff=0.35)
     ck = VMobject(stroke_color=YEL, stroke_width=12).set_points_as_corners([LEFT*0.35 + UP*0.02, DOWN*0.3, RIGHT*0.5 + UP*0.45]).scale(s).move_to(z + DOWN*0.8 + LEFT*1.9*s)
-    t2 = fit(T("EVERY FACT = REAL RESEARCH", 46, YEL), w*0.62).next_to(ck, RIGHT, buff=0.35)
+    t2 = VGroup(fit(T("EVERY FACT", 46, YEL), w*0.6), fit(T("= REAL RESEARCH", 46, YEL), w*0.6)).arrange(DOWN, buff=0.15, aligned_edge=LEFT).next_to(ck, RIGHT, buff=0.35)
     sc.play(FadeIn(p, shift=UP*0.2), FadeIn(t1, shift=RIGHT*0.2), run_time=0.6)
     sc.play(Create(ck), FadeIn(t2, shift=RIGHT*0.2), run_time=0.7)
 
