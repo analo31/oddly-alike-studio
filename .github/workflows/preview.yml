@@ -3,6 +3,9 @@ name: Проверка графиков (служебная)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   gfx:
     runs-on: ubuntu-latest
@@ -19,7 +22,9 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libcairo2-dev libpango1.0-dev pkg-config
           pip install -q manim scipy pillow opencv-python-headless
           python gfx_preview.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gfx-previews
-          path: previews/
+      - name: Кладу картинки в ветку previews
+        run: |
+          mkdir -p /tmp/pv && cp previews/*.png /tmp/pv/
+          git config user.name "studio-bot" && git config user.email "studio-bot@users.noreply.github.com"
+          git checkout --orphan previews && git rm -rq --cached . && rm -rf -- ./* && cp /tmp/pv/*.png . && git add *.png
+          git commit -qm "previews" && git push -f origin previews
