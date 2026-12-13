@@ -150,7 +150,7 @@ config.progress_bar = "none"
 TEAL, CORAL, PURP, YEL, CREAM, OUTL = "#3FB6B0", "#EF6F5E", "#7B68C8", "#F2C14E", "#F6ECDA", "#1B1F2E"
 ANTC, SOIL1, SOIL2, SOIL3 = "#C8553D", "#6B4430", "#553422", "#3E2618"
 RIGHT_ZONE = RIGHT*3.3          # герой слева → графика справа
-LEFT_ZONE = LEFT*3.3            # герой справа → графика слева
+LEFT_ZONE = LEFT*3.1 + DOWN*0.65 # герой справа → графика слева (ниже, чтобы заголовок не уходил под шкалу в углу)
 def T(s, size=44, color=WHITE, w=BOLD):
     return Text(s, font=FONT, weight=w, font_size=size, color=color)
 def fmt(n): return f"{int(round(n)):,}".replace(",", " ")
@@ -2096,7 +2096,7 @@ _RAW = [
 ("He forgets words halfway through sentences. He starts to think the guys at work are watching him, that they rigged the bet so he can't win.", "serious", 0, "idle", S_("mirror"), 98),
 ("Doctors who've studied long sleep loss say that around this point, it can start to look a lot like psychosis. Paranoia. Confusion. Losing track of what's real.", "serious", 1, "nod", G_("reality", label="PARANOIA · CONFUSION", merged=True), 100),
 ("In 1963, a seventeen-year-old named Randy Gardner stayed awake for eleven days straight, for his high school science fair.", "neutral", 0, "idle", S_("board", "RANDY GARDNER · 1963"), 104),
-("At one point he became convinced he was Paul Lowe, a famous pro football player. Randy was a skinny kid.", "sly", 1, "idle", R_("american football player"), 106),
+("At one point he became convinced he was Paul Lowe, a famous pro football player. Randy was a skinny kid.", "sly", 1, "idle", R_("american football game stadium"), 106),
 ("Near the end, a researcher asked him to count backward from one hundred by sevens. He stopped at sixty-five. When they asked why, he said he'd forgotten what he was doing.", "thinking", 0, "idle", S_("count"), 110),
 ("Friday night, Mia calls again. John watches the phone ring. He can't remember why he's supposed to pick up.", "serious", 0, "idle", S_("missed"), 114),
 "---",
@@ -4869,7 +4869,7 @@ for f in (range(int(VT0*FPS), int(VT1*FPS)) if VERT else range(NF)):
         if close_: S7 = "D" if ok_q("D", 1) else "A"                            # крупный план: лицо близко
         elif sp in ("CL", "CR"): S7 = "A"
         elif vk_ in TEXTY and mood == 8 and "D" in HOSTF and j % 2 == 0: S7 = "D"
-        else: S7 = "B" if ("B" in HOSTF and (j*7) % 10 < 6) else "A"
+        else: S7 = "B" if "B" in HOSTF else "A"                               # рядом с графиком — всегда в полный рост, не крупно
         mir = (S7 == "B" and sp in ("L", "CL"))
         if S7 == "B" and mood == 8: mood = 0                                  # у ракурса B нет кадра «удивлён»
         mc = mouth_code(float(talk[f]), f, S7) if mood != 4 else 0

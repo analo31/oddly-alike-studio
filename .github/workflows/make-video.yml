@@ -2,9 +2,15 @@ name: Сделать видео (выпуск 7)
 
 on:
   workflow_dispatch:
+    inputs:
+      voice_run_id:
+        description: "Номер прошлого запуска, чей голос взять (пусто — озвучить заново)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: episode
@@ -18,6 +24,7 @@ env:
 jobs:
   voice:
     name: Озвучка (поток ${{ matrix.shard }} из 6)
+    if: ${{ github.event.inputs.voice_run_id == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -52,6 +59,7 @@ jobs:
   render:
     name: Сцены, монтаж и выкладка
     needs: voice
+    if: ${{ always() && (needs.voice.result == 'success' || needs.voice.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 358
     env:
@@ -79,6 +87,8 @@ jobs:
           pattern: voice-*
           path: /home/runner/ep/voice_john
           merge-multiple: true
+          run-id: ${{ github.event.inputs.voice_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Делаю видео
         timeout-minutes: 330
         run: ls /home/runner/ep/voice_john | head -50 && python studio.py
