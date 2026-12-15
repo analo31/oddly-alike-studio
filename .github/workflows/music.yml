@@ -1,0 +1,23 @@
+name: Варианты музыки (служебная)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  music:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers==4.46.3" scipy sentencepiece
+          python music_preview.py
+          mkdir -p /tmp/mu && cp music/*.mp3 /tmp/mu/
+          git config user.name "studio-bot" && git config user.email "studio-bot@users.noreply.github.com"
+          git checkout --orphan music-previews && git rm -rq --cached . && rm -rf -- ./* && cp /tmp/mu/*.mp3 . && git add *.mp3
+          git commit -qm "music previews" && git push -f origin music-previews

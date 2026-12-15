@@ -3845,8 +3845,8 @@ SC.bet=()=>{ wall("#c9b48c","#7c6a52","#2c2e2f");
  return t=>{const u=t/D,slap=E((u-.32)/.08);
   [A,B].forEach((Q,i)=>{const lb=Math.abs(Math.sin(t*(7+i)))*E((u-.12)/.1);Q.body.setAttribute("transform",`translate(0 ${-6*lb}) `+R(-4*lb,0,-30));Q.jaw.setAttribute("transform",R(14*lb,880,440));Q.head.setAttribute("transform",R(-8*lb,820,520));blink(Q,t+i);});
   A.arm.setAttribute("transform",R(-70+45*slap,10,-560));cash.setAttribute("opacity",slap);$("bg").setAttribute("opacity",.5*slap);
-  const lg=Math.abs(Math.sin(t*8))*E((u-.45)/.1);P.head.setAttribute("transform",R(-14*lg,820,520));P.jaw.setAttribute("transform",R(16*lg,880,440));P.torso.setAttribute("transform",R(-4*lg,720,860));
-  P.arm.setAttribute("transform",R(-20*E((u-.6)/.15),820,600));blink(P,t,lg>.3?18:0);};};
+  const hand=E((u-.62)/.12);P.head.setAttribute("transform",R(4-6*hand,820,520));P.jaw.setAttribute("transform",R(0,880,440));
+  P.arm.setAttribute("transform",R(-118*hand,800,585));P.fore.setAttribute("transform",R(28*hand,905,780));blink(P,t,0);};};
 
 // DAY 1 evening: red light, John brakes a beat too late
 SC.redlight=()=>{ wall("#c47a4a","#6a3c34","#1d1a22");
@@ -4624,6 +4624,15 @@ def whoosh(dur=0.3):
     n = int(sr*dur); nz = np.random.default_rng(1).normal(0, 1, n); nz -= np.convolve(nz, np.ones(40)/40, "same")
     return (nz*np.sin(np.linspace(0, np.pi, n))**2*0.06).astype(np.float32)
 mix = y.copy()
+def _addsfx(t_, w_):
+    i_ = int(t_*sr); j_ = min(len(mix), i_ + len(w_))
+    if 0 <= i_ < j_: mix[i_:j_] += w_[:j_ - i_]
+_pop = (np.sin(2*np.pi*np.linspace(0, 0.12, int(sr*0.12))*np.linspace(180, 60, int(sr*0.12)))*np.exp(-np.linspace(0, 6, int(sr*0.12)))*0.09).astype(np.float32)
+for k_, s_ in enumerate(SH):
+    kd_ = PLAN[k_][4][0] if k_ < len(PLAN) else ""; d_ = DUR[k_] if k_ < len(DUR) else 0.0; st_ = float(s_["start"])
+    if kd_ in ("b3d", "real") and d_ > 4.5:
+        for c_ in np.arange(2.6, d_ - 0.8, 2.6): _addsfx(st_ + c_ - 0.12, whoosh(0.22)*0.55)
+    elif kd_ not in ("b3d", "real"): _addsfx(st_ + 0.05, _pop)
 for s in SH[1:]:
     if not s.get("par_start", True): continue
     i = int((float(s["start"])-0.12)*sr); w = whoosh(); j = min(len(mix), i+len(w))
@@ -4708,9 +4717,8 @@ _rb = np.random.default_rng(7)
 _bw = W + 120
 _yy, _xx = np.mgrid[0:H, 0:_bw].astype(np.float32)
 _rr = np.clip(np.sqrt(((_xx - _bw*0.46)/(_bw*0.75))**2 + ((_yy - H*0.42)/(H*0.75*_bw/H))**2*(_bw/H)**2*0.32), 0, 1)[..., None]
-BOARD = np.array([40, 66, 56], np.float32)*(1 - _rr) + np.array([12, 20, 18], np.float32)*_rr                     # прошлый фон канала: ночной тёмно-зелёный
-BOARD += ndimage.gaussian_filter(_rb.normal(0, 1, (H, _bw)), (0.6, 6))[..., None]*7                               # волокна бумаги
-BOARD += ndimage.gaussian_filter(_rb.normal(0, 1, (H, _bw)), 1.0)[..., None]*2.5; del _yy, _xx, _rr
+BOARD = np.array([15, 26, 46], np.float32)*(1 - _rr) + np.array([10, 18, 34], np.float32)*_rr                     # фон первых выпусков: ровный тёмно-синий
+del _yy, _xx, _rr                                                                                                  # без текстуры бумаги
 BOARD = np.clip(BOARD, 0, 255).astype(np.uint8)
 CHALKN = np.clip(0.8 + 0.2*ndimage.gaussian_filter(_rb.random((H, W)), 0.7)*1.6, 0.72, 1.0).astype(np.float32)   # «меловая» неровность линий
 def chalk(img, j, dt, D_):
@@ -4718,9 +4726,8 @@ def chalk(img, j, dt, D_):
     a = np.asarray(img, np.float32)
     al = np.clip(a.max(2)/255*1.3, 0, 1)
     col = np.clip(a/np.maximum(al, 1e-3)[..., None]*0.97 + 6, 0, 255)
-    al = al*CHALKN
     u = min(1.0, dt/max(0.5, D_)); dirn = 1 if j % 2 else -1
-    ang = math.radians(dirn*(-5 + 10*u)); tilt = math.radians(3.0*math.sin(u*math.pi) - 1.2); z_ = 0.97 + 0.025*u
+    ang = 0.0; tilt = 0.0; z_ = 1.0                                                              # графика ровно, без поворотов
     fcam = 2.4*W; pts = []
     for (x, y) in ((-W/2, -H/2), (W/2, -H/2), (W/2, H/2), (-W/2, H/2)):
         x, y = x*z_, y*z_
@@ -4731,13 +4738,20 @@ def chalk(img, j, dt, D_):
         M = cv2.getPerspectiveTransform(np.float32([[0, 0], [W, 0], [W, H], [0, H]]), np.float32(pts))
         lay = cv2.warpPerspective(np.dstack([col, al*255]).astype(np.uint8), M, (W, H), flags=cv2.INTER_LINEAR, borderValue=0).astype(np.float32)
         col, al = lay[..., :3], lay[..., 3]/255
-    sx = int(60 + dirn*50*(u - 0.5))
+    sx = 60
     bg = BOARD[:, sx:sx + W].astype(np.float32)
     out = bg*(1 - al[..., None]) + col*al[..., None]
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert("RGBA")
+VCUT = lambda j: PLAN[j][4][0] in ("b3d", "real") if j < len(PLAN) else False
 def cam(img, j, dt, D_):
     """медленный наезд/отъезд/сдвиг камеры (субпиксельно — без дрожания) или резкий наезд на короткой фразе"""
     kind, amp = CAM[j] if j < len(CAM) else ("in", 0.03)
+    if D_ > 4.5 and VCUT(j):                                                  # внутрикадровые склейки: общий план → наезд → другой угол
+        seg = int(dt/2.6); us = (dt - seg*2.6)/2.6
+        z0, fx, fy = ((1.0, 0, 0), (1.24, -0.28, -0.12), (1.16, 0.26, 0.06), (1.3, 0.1, -0.18))[(seg + j) % 4]
+        z_ = z0*(1 + 0.025*us); cw, ch = W/z_, H/z_
+        x0, y0 = (W - cw)/2*(1 + fx), (H - ch)/2*(1 + fy)
+        return img.transform((W, H), Image.AFFINE, (1/z_, 0, x0, 0, 1/z_, y0), resample=Image.BILINEAR) if z_ > 1.001 else img
     u = min(1.0, dt/max(0.5, D_))
     if kind == "punch": z_ = 1 + amp*(1 - (1 - min(1.0, dt/0.35))**3)
     elif kind.startswith("in"): z_ = 1 + amp*u
@@ -4872,10 +4886,10 @@ for f in (range(int(VT0*FPS), int(VT1*FPS)) if VERT else range(NF)):
         else: S7 = "B" if "B" in HOSTF else "A"                               # рядом с графиком — всегда в полный рост, не крупно
         mir = (S7 == "B" and sp in ("L", "CL"))
         if S7 == "B" and mood == 8: mood = 0                                  # у ракурса B нет кадра «удивлён»
-        mc = mouth_code(float(talk[f]), f, S7) if mood != 4 else 0
+        mood, mc = 0, 0                                                       # один кадр: разные кадры рта давали мерцание теней и обводки
         cut_ = S7 in ("A", "D")
         hh = H*(0.92 if S7 == "D" else (0.80 if cut_ else 0.80))*size*((0.96 if S7 == "D" else 1.2) if close_ else 1.0)
-        im = host_img(S7, mood, mc, hh, mir)
+        im = host_img(S7, mood, mc, int(hh*(1 + 0.012*float(talk[f]))), mir)
         bx = im.width/2; x = tx_ + ox
         if cut_:                                                              # по пояс / крупно: низ картинки = низ кадра
             by = im.height; yv = H + 2 + oy + 3*SCL*math.sin(t*2.0)
