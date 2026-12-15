@@ -56,9 +56,28 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  music:
+    name: Музыка под настроение частей
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers==4.46.3" scipy sentencepiece
+          python music_gen.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music
+          path: music_out/
+          retention-days: 3
+
   render:
     name: Сцены, монтаж и выкладка
-    needs: voice
+    needs: [voice, music]
     if: ${{ always() && (needs.voice.result == 'success' || needs.voice.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 358
@@ -89,6 +108,12 @@ jobs:
           merge-multiple: true
           run-id: ${{ github.event.inputs.voice_run_id || github.run_id }}
           github-token: ${{ github.token }}
+      - name: Беру музыку
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: music
+          path: /home/runner/ep
       - name: Делаю видео
         timeout-minutes: 330
         run: ls /home/runner/ep/voice_john | head -50 && python studio.py

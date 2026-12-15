@@ -2045,9 +2045,9 @@ _RAW = [
 "---",
 # ---- ЗАВЯЗКА ----
 ("John is thirty-four. He runs dispatch for a delivery company in Phoenix, Arizona. Forty trucks, two phones, and one headset that never comes off.", "neutral", 0, "idle", R_("phoenix arizona city"), 0),
-("He's also a dad. His daughter Mia turns eight on Sunday.", "calm", 0, "idle", S_("photo"), 0),
-("And there's this one bike in a shop window. Bright red, with a little basket. She's been pressing her nose against that glass since spring.", "calm", 0, "idle", S_("bikewindow"), 0),
-("It costs four hundred and eighty dollars. John has sixty-two.", "serious", 0, "idle", S_("bikewindow"), 0),
+("He's also a dad. His daughter Mia is eight.", "calm", 0, "idle", S_("photo"), 0),
+("And his wife Sarah, Mia's mom, is sick. Really sick. There's a treatment that could help, but the insurance company said no.", "serious", 0, "idle", S_("hospital"), 0),
+("The hospital wants the money up front. And no matter how many times John does the math, they're five thousand dollars short.", "serious", 0, "idle", S_("hospital"), 0),
 ("So when the guys at work start joking about who could stay awake the longest, and the joke turns into a pool — a hundred bucks from every driver, five thousand dollars to anyone who makes it a full week without sleep — John doesn't laugh.", "neutral", 0, "idle", S_("bet"), 0),
 ("John raises his hand. A hundred and sixty-eight hours. How hard can it be?", "sly", 1, "nod", G_("week", hour=168, frm=0, label="168 HOURS"), 0),
 "---",
@@ -2067,7 +2067,7 @@ _RAW = [
 ("Here's what happened inside his head. Deep in your brain there's an alarm called the amygdala. Its job is to spot danger.", "thinking", 0, "idle", S_("alarm7"), 28),
 ("In a famous experiment at UC Berkeley, people who'd skipped one night of sleep looked at upsetting pictures, and their alarm fired about sixty percent harder than in people who had slept.", "serious", 1, "nod", G_("bars", label="ONE NIGHT WITHOUT SLEEP"), 29),
 ("Normally, the front of your brain calms the alarm down. Relax, it's a stapler. But without sleep, those two parts stop talking. The alarm rings, and nobody picks up.", "thinking", 0, "idle", S_("alarm7"), 30),
-("That evening, Mia calls. She wants to tell him about her spelling test. He snaps at her — not now, sweetie — and hangs up. He stares at the phone for a long time after that.", "serious", 0, "idle", S_("miacall"), 34),
+("That evening, Mia calls from the hospital. She wants to tell him that Mom smiled today. He snaps at her — not now, sweetie — and hangs up. He stares at the phone for a long time after that.", "serious", 0, "idle", S_("miacall"), 34),
 ("Then he eats two chocolate bars and a bag of chips he doesn't even like.", "neutral", 0, "idle", S_("vending"), 36),
 ("That's not weakness. After a short night, ghrelin, the hormone that says I'm hungry, goes up. Leptin, the one that says I'm full, goes down. In one study, people's cravings for sweet, salty, starchy food jumped by about a third. A tired brain wants the fastest fuel it can find.", "thinking", 1, "nod", G_("hormones", label="AFTER A SHORT NIGHT"), 38),
 "---",
@@ -2109,14 +2109,14 @@ _RAW = [
 "---",
 # ---- ДЕНЬ 7 ----
 ("Sunday. Day seven. Hour one hundred and forty-four. The guys from work call him on video. They're laughing, but they also look a little scared of him. They hold the money up to the camera. Five thousand dollars. He did it.", "neutral", 0, "idle", S_("call"), 144),
-("John drives — he really shouldn't be driving — to the bike shop. The red bike with the basket is still in the window.", "calm", 0, "idle", S_("bikeshop"), 146),
-("He gets to Mia's party at four. She sees the bike, and she screams so loud the neighbors look over.", "happy", 0, "idle", S_("party"), 152),
-("And then John sits down on the couch, just for a second, to watch her ride it…", "calm", 0, "idle", S_("couch"), 153),
-("…and he's gone. Mid-sentence. Fourteen hours straight. He misses the cake. He misses the candles. He misses the whole party he did all of this for.", "serious", 0, "idle", S_("couchfall"), 153),
+("John drives — he really shouldn't be driving — straight to the hospital. He puts the money on the counter. Sarah's treatment starts tomorrow.", "calm", 0, "idle", S_("pay"), 146),
+("Mia runs down the hallway and jumps into his arms.", "happy", 0, "idle", S_("hug"), 152),
+("And then John sits down in a plastic chair in the hallway, just for a second…", "calm", 0, "idle", S_("chair"), 153),
+("…and he's gone. Mid-sentence. Fourteen hours straight. He misses Sarah's first treatment. He misses Mia's goodnight. He misses the whole day he did all of this for.", "serious", 0, "idle", S_("chairfall"), 153),
 ("And honestly, that's the part that stings. He won the bet. He lost the week.", "serious", 1, "idle", G_("week", hour=153, frm=144, label="HE WON THE BET"), -1),
 "---",
 # ---- ФИНАЛ ----
-("When he finally wakes up, there's a drawing on the nightstand. A stick-figure man on a red bike. And above it, in eight-year-old handwriting: Daddy, sleep more.", "calm", 0, "idle", S_("drawing"), -1),
+("When he finally wakes up, there's a drawing taped to his chair. Three stick figures holding hands. And above it, in eight-year-old handwriting: Daddy, sleep more.", "calm", 0, "idle", S_("drawing"), -1),
 ("Because here's what was happening during those fourteen hours. John's brain was working the night shift. Washing out the waste. Going through everything that happened that week and deciding what to keep, and what to throw away.", "thinking", 0, "idle", S_("nightshift"), -1),
 ("Keep what matters. Toss the rest.", "calm", 0, "idle", S_("folders"), -1),
 ("Which is weirdly similar to how an AI learns. It tries something, gets feedback, and slowly keeps only what works.", "happy", 1, "nod", G_("loop", label="TRY · FEEDBACK · KEEP", items=("TRY", "FEEDBACK", "KEEP"), laps=1), -1),
@@ -4239,9 +4239,7 @@ SC.drawing=()=>{ wall("#e8d6b0","#a88f68","#3a3226");
  const pap=el($("mid"),"g",{transform:"translate(1100 600) rotate(-4)"});el(pap,"rect",{x:-300,y:-200,width:600,height:380,fill:"#fbf6ea",stroke:INK,"stroke-width":4});
  const txt=el(pap,"text",{x:0,y:-120,"text-anchor":"middle","font-family":"Comic Sans MS,Comic Neue,DejaVu Sans,sans-serif","font-weight":"700","font-size":52,fill:"#3a6fd8"});txt.textContent="DADDY, SLEEP MORE";
  const dr=el(pap,"g",{fill:"none","stroke-linecap":"round","stroke-linejoin":"round"});
- const lines=[["M-150 120 m-60 0 a60 60 0 1 0 120 0 a60 60 0 1 0 -120 0","#e0443a"],["M110 120 m-60 0 a60 60 0 1 0 120 0 a60 60 0 1 0 -120 0","#e0443a"],
-  ["M-150 120 L-40 30 L80 30 L110 120 M-40 30 L-10 120 L80 30","#e0443a"],["M-30 -10 L-20 30 M-30 -10 L20 30 M-30 -10 L-60 20 M-30 -10 L0 -40","#222"],["M-30 -60 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0","#222"],
-  ["M-48 -66 l4 4 M-14 -66 l-4 4 M-40 -48 q10 8 20 0","#222"]];
+ const lines=[["M-202.2 -32.599999999999994 a32.2 32.2 0 1 0 64.4 0 a32.2 32.2 0 1 0 -64.4 0", "#222"], ["M-170 -0.3999999999999915 L-170 82.4 M-170 82.4 L-206.8 156.0 M-170 82.4 L-133.2 156.0 M-239.0 27.200000000000003 L-101.0 27.200000000000003", "#222"], ["M-35.0 -45.0 a35.0 35.0 0 1 0 70.0 0 a35.0 35.0 0 1 0 -70.0 0", "#e0443a"], ["M0 -10.0 L0 80.0 M0 80.0 L-40.0 160.0 M0 80.0 L40.0 160.0 M-75.0 20.0 L75.0 20.0", "#e0443a"], ["M147.6 10.799999999999997 a22.400000000000002 22.400000000000002 0 1 0 44.800000000000004 0 a22.400000000000002 22.400000000000002 0 1 0 -44.800000000000004 0", "#3a6fd8"], ["M170 33.2 L170 90.8 M170 90.8 L144.4 142.0 M170 90.8 L195.6 142.0 M122.0 52.400000000000006 L218.0 52.400000000000006", "#3a6fd8"]];
  const paths=lines.map(([d,c])=>{const p=el(dr,"path",{d,stroke:c,"stroke-width":7});const L=900;p.setAttribute("stroke-dasharray",L);p.setAttribute("stroke-dashoffset",L);return p;});
  return t=>{const u=t/D;paths.forEach((p,i)=>p.setAttribute("stroke-dashoffset",900*(1-E((u-.05-i*.06)/.2))));txt.setAttribute("opacity",E((u-.02)/.1));};};
 
@@ -4271,6 +4269,52 @@ SC.count=()=>{ wall("#8e8a7a","#4a4840","#1c1c1a");
  return t=>{const u=t/D;nums.forEach((n,i)=>n.setAttribute("opacity",E((u-.04-i*.11)/.04)*(i==6?.6+.4*Math.sin(t*4):.92)));
   place(P.root,520,1004,1.0);const stuck=u>.7;P.arm.setAttribute("transform",R(stuck?-160+8*Math.sin(t*9):-118,10,-578));P.head.setAttribute("transform",R(stuck?-10:-4,820,520));blink(P,t,stuck?8:4);};};
 
+// ===== EP7 v3: Sarah in the hospital =====
+function hospRoom(){ wall("#b9c9c6","#6f8582","#1f2a2a");
+ el($("back"),"rect",{x:1450,y:180,width:300,height:260,fill:"#dfeceb"});el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M1430 160 H1770 V460 H1430Z M1450 180 V440 H1750 V180Z"});}
+function monitorBeep(x,y){const g=el($("mid"),"g",{});el(g,"rect",{x,y,width:230,height:150,rx:12,fill:INK});el(g,"rect",{x:x+14,y:y+14,width:202,height:122,rx:6,fill:"#0e2a22"});
+ const ln=el(g,"path",{fill:"none",stroke:"#5af08a","stroke-width":5,"stroke-linejoin":"round"});el($("mid"),"rect",{x:x+105,y:y+150,width:20,height:896-y,fill:INK});
+ return t=>{let d=`M${x+14} ${y+80}`;for(let i=0;i<=40;i++){const xx=x+14+i*5,ph=((i/40)+t*.6)%1;const yy=ph>.45&&ph<.5?y+30:ph>.5&&ph<.55?y+115:y+80;d+=` L${xx} ${yy}`;}ln.setAttribute("d",d);};}
+SC.hospital=()=>{ hospRoom();
+ el($("glow"),"ellipse",{cx:900,cy:640,rx:520,ry:240,fill:"#dff4ff",opacity:.35,filter:"url(#soft)"});
+ const bed=el($("mid"),"g",{});el(bed,"path",{fill:INK,d:"M520 760 H1260 V800 H520Z M540 800 h30 v246 h-30Z M1210 800 h30 v246 h-30Z M500 560 h40 v240 h-40Z"});
+ el(bed,"path",{fill:"#e9eef0",d:"M560 700 Q560 668 600 668 H1240 Q1262 670 1262 700 V762 H560Z"});                          // blanket
+ const S=standing($("mid"),{pony:1});S.root.setAttribute("transform","translate(1130 700) rotate(-90) scale(.62)");S.legF.setAttribute("opacity",0);S.legB.setAttribute("opacity",0);
+ el($("mid"),"path",{fill:"#e9eef0",d:"M760 690 Q760 660 800 660 H1250 Q1262 662 1262 690 V762 H760Z"});
+ el($("mid"),"path",{fill:INK,d:"M300 220 V1046 M300 230 h80",stroke:INK,"stroke-width":10});el($("mid"),"path",{fill:"#cfe6ff",d:"M345 240 h50 v90 q-25 18 -50 0Z"});
+ const beep=monitorBeep(1320,520);
+ const M=kid($("mid"),{});place(M.root,1360,1046,.62,true);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{beep(t);M.arm.setAttribute("transform",R(-48,10,-578));M.head.setAttribute("transform",R(10+3*Math.sin(t*.8),820,520));blink(M,t,6);blink(S,t,24);};};
+SC.pay=()=>{ wall("#c9d6d4","#7a8c8a","#222b2b");
+ el($("back"),"rect",{x:900,y:150,width:620,height:110,fill:INK});const sg=el($("back"),"text",{x:1210,y:225,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":56,fill:"#dfeceb"});sg.textContent="BILLING";
+ const C=standing($("mid"),{pony:1});place(C.root,1380,1046,.95,true);
+ el($("mid"),"path",{fill:INK,d:"M900 700 H1700 V1046 H900Z"});
+ const cash=el($("mid"),"g",{opacity:0});for(let k=0;k<4;k++)el(cash,"rect",{x:960+k*8,y:668-k*9,width:150,height:40,rx:5,fill:"#3fbf7a",stroke:"#2a8a56","stroke-width":3});
+ const P=standing($("mid"),{});place(P.root,560,1046,1.0);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{const u=t/D,give=E((u-.2)/.2);P.arm.setAttribute("transform",R(-70*give+30*E((u-.5)/.2),10,-578));cash.setAttribute("opacity",E((u-.35)/.05));
+  P.body.setAttribute("transform",R(3*Math.sin(t*1.4)+4*give,0,-20));P.head.setAttribute("transform",R(10+4*Math.sin(t*1.1),820,520));blink(P,t,12);
+  C.head.setAttribute("transform",R(6*Math.sin(t*.7),820,520));blink(C,t);};};
+SC.hug=()=>{ wall("#c9d6d4","#7a8c8a","#222b2b");
+ for(let i=0;i<4;i++){el($("back"),"rect",{x:100+i*560,y:260,width:220,height:786,fill:"#8fa3a0"});el($("back"),"rect",{x:-200+i*560,y:60,width:300,height:22,rx:10,fill:"#fffbe8"});}
+ el($("glow"),"ellipse",{cx:900,cy:200,rx:900,ry:200,fill:"#fffbe8",opacity:.3,filter:"url(#soft)"});
+ const P=standing($("mid"),{});const M=kid($("mid"),{});
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{const u=t/D,run=E(u/.45),x=1700-760*run,jump=u>.45?Math.sin(Math.PI*cl((u-.45)/.2))*160:0,up=u>.45?1:0;
+  place(P.root,760,1046,1.0);P.arm.setAttribute("transform",R(-60-60*E((u-.35)/.15),10,-578));P.head.setAttribute("transform",R(8,820,520));blink(P,t,up?20:0);
+  place(M.root,x-up*40,1046-jump-up*260*E((u-.5)/.15),.62,true);M.legF.setAttribute("transform",R(20*Math.sin(t*11)*(1-up),20,-350));M.legB.setAttribute("transform",R(-20*Math.sin(t*11)*(1-up),-20,-350));
+  M.arm.setAttribute("transform",R(-150,10,-578));};};
+function chairScene(sleep){ wall("#aebcba","#66787a","#1c2526");
+ for(let i=0;i<4;i++)el($("back"),"rect",{x:-200+i*560,y:60,width:300,height:22,rx:10,fill:"#fffbe8"});
+ el($("glow"),"ellipse",{id:"cl",cx:900,cy:200,rx:900,ry:220,fill:"#fffbe8",opacity:.3,filter:"url(#soft)"});
+ const ch=el($("mid"),"g",{});for(let i=0;i<4;i++){const x=300+i*330;el(ch,"path",{fill:"#4a6670",d:`M${x} 880 h260 v26 h-260Z M${x+10} 700 h240 v20 h-240Z`});el(ch,"path",{fill:INK,d:`M${x+20} 906 h16 v140 h-16Z M${x+224} 906 h16 v140 h-16Z`});}
+ const P=seated($("mid"),{});place(P.root,0,40,1);P.arm.setAttribute("opacity",0);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});const zz=zText($("fx"));
+ return t=>{const u=t/D;if(!sleep){P.head.setAttribute("transform",R(6+14*E((u-.4)/.6),820,520));blink(P,t,12+14*E((u-.4)/.6));return;}
+  const f=E((u-.12)/.3);P.torso.setAttribute("transform",R(18*f,720,860));P.head.setAttribute("transform",R(18+30*f,820,520));if(P.lid)P.lid.setAttribute("height",f>.2?26:16);
+  const dim=E((u-.45)/.4);$("cam").setAttribute("opacity",1-.5*dim);$("cl").setAttribute("opacity",.3*(1-dim));zz(t,560,560,.5*D);};}
+SC.chair=()=>chairScene(false);SC.chairfall=()=>chairScene(true);
 const upd=(SC[SCENE]||SC.tripp)();
 const DIR=(SCENE.length%2)?1:-1;
 const CAMS={stapler:"shake",shiver:"shake",car:"shake",blackout:"in",alarm7:"in",mirror:"in",coffee:"in",drawing:"in",photo:"in",missed:"in",walls:"drift",
@@ -4650,8 +4694,27 @@ def ambient(n, sr_):
             out[a0:a1] += (0.6*np.sin(2*np.pi*fq*seg) + 0.25*np.sin(2*np.pi*fq*2.003*seg) + 0.15*np.sin(2*np.pi*fq*0.5*seg))*env/3
     out = np.convolve(out, np.ones(30)/30, "same")
     return out/(np.abs(out).max() + 1e-9)
-mus_files = [f for f in files("*.mp3", "*.wav", "*.m4a", "*.ogg") if "music" in os.path.basename(f).lower()]
-if mus_files:
+mus_files = [f for f in files("*.mp3", "*.wav", "*.m4a", "*.ogg") if "music" in os.path.basename(f).lower() and not os.path.basename(f).startswith("music_")]
+_mj = os.path.join(WORK, "moods.json")
+if os.path.exists(_mj):                                                   # автомузыка: своя петля под настроение каждой части выпуска
+    MOODS_ = json.load(open(_mj)); _tr = {}
+    for md in set(MOODS_):
+        f_ = os.path.join(WORK, f"music_{md}.wav"); tmpm = os.path.join(WORK, f"_mm_{md}.wav")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f_, "-ac", "1", "-ar", str(sr), tmpm], check=True)
+        r_, m_ = wavfile.read(tmpm); _tr[md] = m_.astype(np.float32)/(32768 if m_.dtype == np.int16 else 1.0)
+    bounds = [0] + [int(float(SH[k + 1]["start"])*sr) for k in sorted(SEC_END) if k + 1 < len(SH)] + [len(mix)]
+    mus = np.zeros(len(mix), np.float32); xf = int(sr*2.0)
+    for k_ in range(len(bounds) - 1):
+        md = MOODS_[min(k_, len(MOODS_) - 1)]; tr_ = _tr[md]; a0, a1 = max(0, bounds[k_] - xf), min(len(mix), bounds[k_ + 1] + xf)
+        n_ = a1 - a0; L_ = len(tr_) - xf; seg = np.zeros(n_, np.float32); pos = 0
+        while pos < n_:                                                   # петля со склейкой через плавный переход — без щелчков
+            piece = tr_[:min(len(tr_), n_ - pos)].copy()
+            if pos > 0: k2 = min(xf, len(piece)); piece[:k2] *= np.linspace(0, 1, k2); seg[pos:pos + k2] *= np.linspace(1, 0, k2)
+            seg[pos:pos + len(piece)] += piece; pos += L_
+        env = np.ones(n_, np.float32); env[:min(xf, n_)] = np.linspace(0, 1, min(xf, n_)); env[-min(xf, n_):] *= np.linspace(1, 0, min(xf, n_))
+        mus[a0:a1] += seg*env
+    print("Музыка по частям:", MOODS_, flush=True)
+elif mus_files:
     parts_ = []
     for k in range(20):
         mf = mus_files[k % len(mus_files)]; tmpm = os.path.join(WORK, f"_m{k}.wav")
