@@ -2127,6 +2127,20 @@ PLAN, SEC_END, HUDH = [], set(), []          # HUDH: часы без сна дл
 for _x in _RAW:
     if _x == "---": SEC_END.add(len(PLAN) - 1)
     else: PLAN.append(_x[:5]); HUDH.append(_x[5] if len(_x) > 5 else (HUDH[-1] if HUDH else -1))
+BROLL = {"coffee": "coffee machine night", "photo": "father daughter", "hospital": "hospital bed patient", "bet": "office coworkers laughing",
+ "euphoria": "busy office typing", "redlight": "traffic light night", "cups": "coffee cups tired", "stapler": "angry man office", "alarm7": "brain scan",
+ "miacall": "sad man phone", "vending": "vending machine", "blackout": "tired man computer night", "route": "delivery truck city", "car": "night driving",
+ "walls": "psychedelic pattern", "tripp": "radio studio microphone", "drawer": "fire flames", "undertaker": "dark hallway", "mirror": "man mirror reflection",
+ "board": "chalkboard classroom", "count": "chalkboard numbers", "missed": "phone ringing", "shiver": "man cold blanket", "rats": "laboratory rat",
+ "call": "video call laptop", "pay": "hospital reception", "hug": "father hugging daughter", "chair": "hospital waiting room", "chairfall": "man sleeping chair",
+ "drawing": "child drawing", "nightshift": "neurons brain", "folders": "office files", "dispatch": "dispatcher headset"}
+_STOPW = set("the a an and or but of to in on at for with is are was were be been it its that this he she they his her their you your we our i not no just very really".split())
+def _kwq(tx):                                                              # запасной запрос из самих слов фразы (для новых выпусков без словаря)
+    ws = [w.strip(".,!?;:—…\"'").lower() for w in tx.split()]; ws = [w for w in ws if len(w) > 4 and w not in _STOPW and w.isalpha()]
+    return " ".join(sorted(set(ws), key=lambda w: -len(w))[:2]) or None
+for _k, (_tx, _em, _h, _act, _v) in enumerate(PLAN):
+    if _v[0] == "b3d" and len(_tx.split()) >= 14 and not _v[1].get("fb") and _v[1]["scene"] != "sil_endcard":
+        _v[1]["fb"] = BROLL.get(_v[1]["scene"][4:]) or _kwq(_tx)
 print("Кадров в плане:", len(PLAN), "| реальных:", sum(1 for p in PLAN if p[4][0] == "real"), "| 3D:", sum(1 for p in PLAN if p[4][0] == "b3d"))
 
 # ---------- 2. ОЗВУЧКА voice_v2 — НОВЫЙ СПОСОБ (выбран в тесте голосов, вариант 2) ----------
@@ -2559,7 +2573,7 @@ print("Ключ Pixabay:", "есть" if PIXABAY_KEY else "!!! НЕТ — реа
 REAL_SRC = {}
 BKQ = {i: (p_["fb"], None) for i, (k_, p_) in SPEC.items() if k_ == "b3d" and p_.get("fb")}   # запасной сток для 3D-кадров
 ALLQ = dict(REAL); ALLQ.update(BKQ)
-def NEED(i): return 1 if DUR[i] <= 4.2 else min(3, int(math.ceil(DUR[i]/3.5)))
+def NEED(i): return 1 if DUR[i] <= 4.2 else min(4, int(math.ceil(DUR[i]/3.2)))
 TRIED = set()
 def pick_real():
     """строгая проверка: 1) только настоящие съёмки (без анимаций) 2) большая нейросеть CLIP по превью 3) ещё раз по 3 кадрам из того куска, что попадёт в видео"""
@@ -4473,6 +4487,19 @@ try: render_b3d()
 except Exception as ex: print('!!! 3D-блок упал — эти кадры заменятся графикой:', type(ex).__name__, str(ex)[:150])
 try: b3d_gate()
 except Exception as ex: print('!!! проверка 3D не прошла:', str(ex)[:120])
+HYB = 0
+for i, (k_, p_) in SPEC.items():                                           # длинная анимация → первые ~5 с анимации + сток «для воздуха»
+    out = os.path.join(WORK, CLIPDIR, f"s{i:03d}.mp4")
+    if k_ != "b3d" or i in B3D_BAD or i not in REAL_SRC or DUR[i] <= 6.5 or not os.path.exists(out) or os.path.exists(out + ".hyb"): continue
+    T1 = min(5.0, max(3.5, DUR[i]*0.5)); D2 = DUR[i] + 0.4 - T1; n = max(1, min(len(REAL_SRC[i]), int(math.ceil(D2/3.5)))); d = D2/n
+    vf = f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,setpts=PTS-STARTPTS"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-t", f"{T1:.2f}", "-i", out]
+    for src, off in REAL_SRC[i][:n]: cmd += ["-ss", f"{off:.2f}", "-t", f"{d:.2f}", "-i", src]
+    fc = ";".join(f"[{k}:v]{vf}[v{k}]" for k in range(n + 1)) + ";" + "".join(f"[v{k}]" for k in range(n + 1)) + f"concat=n={n + 1}:v=1:a=0[o]"
+    tmp = out[:-4] + "_h.mp4"
+    if subprocess.run(cmd + ["-filter_complex", fc, "-map", "[o]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", tmp]).returncode == 0:
+        os.replace(tmp, out); open(out + ".hyb", "w").close(); HYB += 1
+print("Длинных анимаций с добавленным стоком:", HYB, flush=True)
 CLIPS = []
 for i in range(len(SH)):
     if VERT and not (VK0 <= i <= VK1): CLIPS.append(None); continue          # шортс: рендерим только свой кусок
@@ -4830,7 +4857,7 @@ def chalk(img, j, dt, D_):
     bg = BOARD[:, sx:sx + W].astype(np.float32)
     out = bg*(1 - al[..., None]) + col*al[..., None]
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert("RGBA")
-VCUT = lambda j: PLAN[j][4][0] in ("b3d", "real") if j < len(PLAN) else False
+VCUT = lambda j: False                                                          # искусственные наезды убраны
 def cam(img, j, dt, D_):
     """медленный наезд/отъезд/сдвиг камеры (субпиксельно — без дрожания) или резкий наезд на короткой фразе"""
     kind, amp = CAM[j] if j < len(CAM) else ("in", 0.03)
