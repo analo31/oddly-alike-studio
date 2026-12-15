@@ -4159,10 +4159,10 @@ SC.miacall=()=>{ wall("#8a7f74","#463f3a","#1a1817");
  const mia=el($("mid"),"g",{});el(mia,"path",{fill:INK,d:"M1180 860 H1820 V900 H1180Z M1200 900 h30 v150 h-30Z M1770 900 h30 v150 h-30Z"});  // bed
  const st=el(mia,"g",{});[[1500,240,"#ffd23f"],[1600,200,"#ff8fb1"],[1700,260,"#8fd3ff"]].forEach(([x,y,c])=>el(st,"path",{d:`M${x} ${y-24} l7 17 l18 1 l-14 11 l5 18 l-16 -10 l-16 10 l5 -18 l-14 -11 l18 -1Z`,fill:c,opacity:.9}));
  const M=kid(mia,{});place(M.root,1420,1046,.66);
- const mph=phoneIcon(mia,0,0,.45,"#cfe6ff");
+ const mph=phoneIcon(mia,0,0,.45,"#2b2f33");
  const P=seated($("mid"),J);place(P.root,-200,0,1);
  el($("front"),"path",{fill:INK,d:"M-300 840 H948 V870 H-300Z M240 868 h34 l6 178 h-46Z"});el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
- const jph=phoneIcon($("mid"),0,0,.55);
+ const jph=phoneIcon($("mid"),0,0,.55,"#2b2f33");
  el($("front"),"rect",{x:948,y:-300,width:24,height:1700,fill:INK});
  const zig=el($("fx"),"path",{fill:"none",stroke:"#ff3b2f","stroke-width":8,"stroke-linejoin":"round",opacity:0,d:"M820 240 l26 -34 l18 26 l26 -38 l18 28"});
  return t=>{const u=t/D,hang=E((u-.5)/.08),sad=E((u-.55)/.2);
@@ -4171,7 +4171,7 @@ SC.miacall=()=>{ wall("#8a7f74","#463f3a","#1a1817");
   jph.g.setAttribute("transform",`translate(${(1-hang)*588+hang*840} ${(1-hang)*418+hang*826}) scale(.5) rotate(${hang*90})`);
   zig.setAttribute("opacity",(u>.2&&u<.5)?1:0);
   const mt=talk(t*1.2)*(u<.2?1:0);M.jaw.setAttribute("transform",R(10*mt,880,440));M.head.setAttribute("transform",R(12*sad,820,520));M.arm.setAttribute("transform",R(-140+60*sad,10,-578));
-  mph.g.setAttribute("transform",`translate(${1452+60*sad} ${600+160*sad}) scale(.42) rotate(${-20+80*sad})`);blink(M,t,6*sad);blink(P,t);};};
+  mph.g.setAttribute("transform",`translate(1452 ${600+6*sad}) scale(.42) rotate(-20)`);M.arm.setAttribute("transform",R(-140,10,-578));blink(M,t,6*sad);blink(P,t);};};
 
 // DAY 5: Mia calls again; the phone rings, he just stares
 SC.missed=()=>{ wall("#4a4f5a","#262a31","#101216");
@@ -4654,6 +4654,31 @@ def host_img(S, mood, mc, height, mir=False):
 def contact_shadow(w_):
     sh = Image.new("RGBA", (int(w_*1.4), int(w_*0.35)), (0, 0, 0, 0)); d_ = ImageDraw.Draw(sh)
     d_.ellipse([0, 0, sh.width - 1, sh.height - 1], fill=(0, 0, 0, 110)); return sh.filter(ImageFilter.GaussianBlur(max(2, int(w_*0.06))))
+import cv2
+def stabilize(frames, mouth_qs=(1,2,3,4,5,6)):
+    """Тело и голова — всегда из кадра 0; из остальных кадров берётся только рот (выровненный, с мягкой маской). Без мерцания теней и обводки."""
+    f0, a0 = frames[0]; g0 = cv2.cvtColor(f0.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    al = {}; diffs = []
+    for q in mouth_qs:
+        if q not in frames or frames[q][0].shape != f0.shape: continue
+        g = cv2.cvtColor(frames[q][0].astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+        (dx, dy), _ = cv2.phaseCorrelate(g0, g); M = np.float32([[1, 0, -dx], [0, 1, -dy]])
+        fq = cv2.warpAffine(frames[q][0].astype(np.float32), M, (f0.shape[1], f0.shape[0]), borderMode=cv2.BORDER_REPLICATE)
+        al[q] = fq; diffs.append(np.abs(cv2.cvtColor(fq.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32) - g0) * (a0 > 0.5))
+    if len(diffs) < 2: return frames, None
+    med = cv2.GaussianBlur(np.median(np.stack(diffs), 0), (0, 0), max(3, f0.shape[1]*0.012))
+    cy, cx = np.unravel_index(np.argmax(med), med.shape); thr = med[cy, cx]*0.35
+    ys, xs = np.where(med > thr); keep = (np.abs(ys - cy) < f0.shape[0]*0.12) & (np.abs(xs - cx) < f0.shape[1]*0.2)
+    ys, xs = ys[keep], xs[keep]; ry = max(6, (ys.max() - ys.min())*0.75); rx = max(8, (xs.max() - xs.min())*0.7)
+    yy, xx = np.mgrid[:f0.shape[0], :f0.shape[1]]; d = ((yy - cy)/ry)**2 + ((xx - cx)/rx)**2
+    m = np.clip((1.25 - d)/0.5, 0, 1)[..., None]
+    out = dict(frames)
+    for q, fq in al.items(): out[q] = (f0*(1 - m) + fq*m, a0)
+    for q in list(out):
+        if q not in al and q != 0: out[q] = (f0, a0)                   # эмоции/прочие кадры → базовый кадр (не мерцает)
+    return out, (cy, cx, ry, rx)
+for _S in list(HOSTF):
+    HOSTF[_S], _mb = stabilize(HOSTF[_S]); print(f"Ведущий {_S}: рот вставляется в один кадр (без мерцания)", _mb, flush=True)
 # ---------- 6. звук и липсинк ----------
 NARR = NARR_NEW
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", NARR, "-t", str(SECONDS), "-ac", "1", "-ar", "48000", os.path.join(WORK, "_a.wav")], check=True)
@@ -4675,7 +4700,7 @@ _pop = (np.sin(2*np.pi*np.linspace(0, 0.12, int(sr*0.12))*np.linspace(180, 60, i
 for k_, s_ in enumerate(SH):
     kd_ = PLAN[k_][4][0] if k_ < len(PLAN) else ""; d_ = DUR[k_] if k_ < len(DUR) else 0.0; st_ = float(s_["start"])
     if kd_ in ("b3d", "real") and d_ > 4.5:
-        for c_ in np.arange(2.6, d_ - 0.8, 2.6): _addsfx(st_ + c_ - 0.12, whoosh(0.22)*0.55)
+        pass
     elif kd_ not in ("b3d", "real"): _addsfx(st_ + 0.05, _pop)
 for s in SH[1:]:
     if not s.get("par_start", True): continue
@@ -4809,9 +4834,9 @@ VCUT = lambda j: PLAN[j][4][0] in ("b3d", "real") if j < len(PLAN) else False
 def cam(img, j, dt, D_):
     """медленный наезд/отъезд/сдвиг камеры (субпиксельно — без дрожания) или резкий наезд на короткой фразе"""
     kind, amp = CAM[j] if j < len(CAM) else ("in", 0.03)
-    if D_ > 4.5 and VCUT(j):                                                  # внутрикадровые склейки: общий план → наезд → другой угол
-        seg = int(dt/2.6); us = (dt - seg*2.6)/2.6
-        z0, fx, fy = ((1.0, 0, 0), (1.24, -0.28, -0.12), (1.16, 0.26, 0.06), (1.3, 0.1, -0.18))[(seg + j) % 4]
+    if D_ > 7.0 and VCUT(j):                                                  # внутрикадровые склейки: общий план → наезд → другой угол
+        seg = int(dt/4.2); us = (dt - seg*4.2)/4.2
+        z0, fx, fy = ((1.0, 0, 0), (1.15, 0.0, -0.05))[(seg + j) % 2]
         z_ = z0*(1 + 0.025*us); cw, ch = W/z_, H/z_
         x0, y0 = (W - cw)/2*(1 + fx), (H - ch)/2*(1 + fy)
         return img.transform((W, H), Image.AFFINE, (1/z_, 0, x0, 0, 1/z_, y0), resample=Image.BILINEAR) if z_ > 1.001 else img
@@ -4946,13 +4971,13 @@ for f in (range(int(VT0*FPS), int(VT1*FPS)) if VERT else range(NF)):
         if close_: S7 = "D" if ok_q("D", 1) else "A"                            # крупный план: лицо близко
         elif sp in ("CL", "CR"): S7 = "A"
         elif vk_ in TEXTY and mood == 8 and "D" in HOSTF and j % 2 == 0: S7 = "D"
-        else: S7 = "B" if "B" in HOSTF else "A"                               # рядом с графиком — всегда в полный рост, не крупно
+        else: S7 = "A" if ("A" in HOSTF and j % 3 != 2) else ("B" if "B" in HOSTF else "A")   # чаще лицом к зрителю, иногда в 3/4
         mir = (S7 == "B" and sp in ("L", "CL"))
         if S7 == "B" and mood == 8: mood = 0                                  # у ракурса B нет кадра «удивлён»
-        mood, mc = 0, 0                                                       # один кадр: разные кадры рта давали мерцание теней и обводки
+        mood = 0; mc = mouth_code(float(talk[f]), f, S7)                     # шевелится только рот, вставленный в один кадр
         cut_ = S7 in ("A", "D")
         hh = H*(0.92 if S7 == "D" else (0.80 if cut_ else 0.80))*size*((0.96 if S7 == "D" else 1.2) if close_ else 1.0)
-        im = host_img(S7, mood, mc, int(hh*(1 + 0.012*float(talk[f]))), mir)
+        im = host_img(S7, mood, mc, int(hh*(0.82 if S7 == "A" and sp == "R" else 1.0)), mir)
         bx = im.width/2; x = tx_ + ox
         if cut_:                                                              # по пояс / крупно: низ картинки = низ кадра
             by = im.height; yv = H + 2 + oy + 3*SCL*math.sin(t*2.0)
