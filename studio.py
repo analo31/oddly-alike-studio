@@ -4727,7 +4727,7 @@ _pop = (np.sin(2*np.pi*np.linspace(0, 0.12, int(sr*0.12))*np.linspace(180, 60, i
 for k_, s_ in enumerate(SH):
     kd_ = PLAN[k_][4][0] if k_ < len(PLAN) else ""; d_ = DUR[k_] if k_ < len(DUR) else 0.0; st_ = float(s_["start"])
     if kd_ in ("b3d", "real") and d_ > 4.5:
-        pass
+        _addsfx(st_ + d_*0.5 - 0.1, whoosh(0.25)*0.4) if d_ > 7.0 else None   # один мягкий «вжух» на одно движение
     elif kd_ not in ("b3d", "real"): _addsfx(st_ + 0.05, _pop)
 for s in SH[1:]:
     if not s.get("par_start", True): continue
@@ -4857,16 +4857,18 @@ def chalk(img, j, dt, D_):
     bg = BOARD[:, sx:sx + W].astype(np.float32)
     out = bg*(1 - al[..., None]) + col*al[..., None]
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert("RGBA")
-VCUT = lambda j: False                                                          # искусственные наезды убраны
+VCUT = lambda j: PLAN[j][4][0] in ("b3d", "real") if j < len(PLAN) else False
 def cam(img, j, dt, D_):
     """медленный наезд/отъезд/сдвиг камеры (субпиксельно — без дрожания) или резкий наезд на короткой фразе"""
     kind, amp = CAM[j] if j < len(CAM) else ("in", 0.03)
-    if D_ > 7.0 and VCUT(j):                                                  # внутрикадровые склейки: общий план → наезд → другой угол
-        seg = int(dt/4.2); us = (dt - seg*4.2)/4.2
-        z0, fx, fy = ((1.0, 0, 0), (1.15, 0.0, -0.05))[(seg + j) % 2]
-        z_ = z0*(1 + 0.025*us); cw, ch = W/z_, H/z_
-        x0, y0 = (W - cw)/2*(1 + fx), (H - ch)/2*(1 + fy)
-        return img.transform((W, H), Image.AFFINE, (1/z_, 0, x0, 0, 1/z_, y0), resample=Image.BILINEAR) if z_ > 1.001 else img
+    if D_ > 7.0 and VCUT(j):                                                  # максимум ОДНО движение за кадр, в середине: наезд или плавный сдвиг-слайд
+        mid = D_*0.5; e_ = min(1.0, max(0.0, (dt - mid)/0.45)); e_ = e_*e_*(3 - 2*e_)
+        mode = j % 3; us = max(0.0, dt - mid)/max(0.5, D_ - mid)
+        if mode == 0: z_, fx = 1.0 + 0.18*e_, 0.0                            # наезд
+        else: z_, fx = 1.0 + 0.12*e_, (1 if mode == 1 else -1)*(0.9*us - 0.45)*e_   # слайд слева направо / справа налево
+        if z_ <= 1.001: return img
+        cw, ch = W/z_, H/z_; x0, y0 = (W - cw)/2*(1 + fx), (H - ch)/2
+        return img.transform((W, H), Image.AFFINE, (1/z_, 0, x0, 0, 1/z_, y0), resample=Image.BILINEAR)
     u = min(1.0, dt/max(0.5, D_))
     if kind == "punch": z_ = 1 + amp*(1 - (1 - min(1.0, dt/0.35))**3)
     elif kind.startswith("in"): z_ = 1 + amp*u
