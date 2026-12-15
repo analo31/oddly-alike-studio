@@ -78,7 +78,7 @@ jobs:
   render:
     name: Сцены, монтаж и выкладка
     needs: [voice, music]
-    if: ${{ always() && (needs.voice.result == 'success' || needs.voice.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.voice.result == 'success' || needs.voice.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 358
     env:
