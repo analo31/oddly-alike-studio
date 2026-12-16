@@ -2139,7 +2139,7 @@ def _kwq(tx):                                                              # з�
     ws = [w.strip(".,!?;:—…\"'").lower() for w in tx.split()]; ws = [w for w in ws if len(w) > 4 and w not in _STOPW and w.isalpha()]
     return " ".join(sorted(set(ws), key=lambda w: -len(w))[:2]) or None
 for _k, (_tx, _em, _h, _act, _v) in enumerate(PLAN):
-    if _v[0] == "b3d" and len(_tx.split()) >= 14 and not _v[1].get("fb") and _v[1]["scene"] != "sil_endcard":
+    if _v[0] == "b3d" and len(_tx.split()) >= 14 and not _v[1].get("fb") and _v[1]["scene"] not in ("sil_endcard", "sil_blackout", "sil_alarm7", "sil_nightshift", "sil_folders"):
         _v[1]["fb"] = BROLL.get(_v[1]["scene"][4:]) or _kwq(_tx)
 print("Кадров в плане:", len(PLAN), "| реальных:", sum(1 for p in PLAN if p[4][0] == "real"), "| 3D:", sum(1 for p in PLAN if p[4][0] == "b3d"))
 
@@ -2636,13 +2636,20 @@ def pick_real():
             if ok:
                 mt = meta[it["hid"]]; USED_V.add(it["hid"]); LIC.append([mt["q"], mt["page"], mt["user"]]); REAL_SRC.setdefault(it["i"], []).append((it["pth"], it["off"]))
     print("Реальных видео прошло проверку:", sum(1 for i in REAL if i in REAL_SRC), "из", len(REAL), "| запасной сток для 3D:", sum(1 for i in BKQ if i in REAL_SRC), "из", len(BKQ))
+def _dur(p_):
+    try: return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p_], capture_output=True, text=True).stdout.strip())
+    except Exception: return 99.0
+def _pieces(srcs, need):
+    """каждый кусок берётся только из реально существующих секунд ролика; нехватку закрываем замедлением (≤1.7×), а не повтором или стоп-кадром"""
+    n = len(srcs); d = need/n; av = [max(0.5, min(d, _dur(s_) - o_ - 0.1)) for s_, o_ in srcs]; k = min(1.7, max(1.0, need/sum(av)))
+    return [(s_, o_, a_, k) for (s_, o_), a_ in zip(srcs, av)]
 def real_clip(i, out):
     if i not in REAL_SRC: return False                                  # не прошло проверку → нарисованный кадр
-    srcs = REAL_SRC[i][:NEED(i)]; n = len(srcs); d = (DUR[i] + 0.4)/n     # длинная фраза → 2–3 разных куска, каждый ≤3.5 с
-    vf = f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},eq=contrast=1.05:saturation=1.0,setsar=1,setpts=PTS-STARTPTS"
+    P_ = _pieces(REAL_SRC[i][:NEED(i)], DUR[i] + 0.4); n = len(P_)
     cmd = ["ffmpeg", "-y", "-loglevel", "error"]
-    for src, off in srcs: cmd += ["-ss", f"{off:.2f}", "-t", f"{d:.2f}", "-i", src]
-    fc = ";".join(f"[{k}:v]{vf}[v{k}]" for k in range(n)) + ";" + "".join(f"[v{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=0[o]"
+    for src, off, a_, k_ in P_: cmd += ["-ss", f"{off:.2f}", "-t", f"{a_:.2f}", "-i", src]
+    vf = lambda k_: f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts={k_:.3f}*(PTS-STARTPTS),fps={FPS},eq=contrast=1.05:saturation=1.0,setsar=1"
+    fc = ";".join(f"[{k}:v]{vf(P_[k][3])}[v{k}]" for k in range(n)) + ";" + "".join(f"[v{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=0[o]"
     cmd += ["-filter_complex", fc, "-map", "[o]", "-an", "-pix_fmt", "yuv420p", out]
     return subprocess.run(cmd).returncode == 0 and os.path.exists(out)
 
@@ -4491,11 +4498,12 @@ HYB = 0
 for i, (k_, p_) in SPEC.items():                                           # длинная анимация → первые ~5 с анимации + сток «для воздуха»
     out = os.path.join(WORK, CLIPDIR, f"s{i:03d}.mp4")
     if k_ != "b3d" or i in B3D_BAD or i not in REAL_SRC or DUR[i] <= 6.5 or not os.path.exists(out) or os.path.exists(out + ".hyb"): continue
-    T1 = min(5.0, max(3.5, DUR[i]*0.5)); D2 = DUR[i] + 0.4 - T1; n = max(1, min(len(REAL_SRC[i]), int(math.ceil(D2/3.5)))); d = D2/n
-    vf = f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,setpts=PTS-STARTPTS"
+    T1 = min(5.0, max(3.5, DUR[i]*0.5)); D2 = DUR[i] + 0.4 - T1; n = max(1, min(len(REAL_SRC[i]), int(math.ceil(D2/3.5))))
+    P_ = _pieces(REAL_SRC[i][:n], D2); T1 += max(0.0, D2 - sum(a_*k_ for _, _, a_, k_ in P_))   # если стока мало — анимация идёт дольше, без стоп-кадра
+    vf = lambda k_: f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts={k_:.3f}*(PTS-STARTPTS),fps={FPS},setsar=1"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-t", f"{T1:.2f}", "-i", out]
-    for src, off in REAL_SRC[i][:n]: cmd += ["-ss", f"{off:.2f}", "-t", f"{d:.2f}", "-i", src]
-    fc = ";".join(f"[{k}:v]{vf}[v{k}]" for k in range(n + 1)) + ";" + "".join(f"[v{k}]" for k in range(n + 1)) + f"concat=n={n + 1}:v=1:a=0[o]"
+    for src, off, a_, k_ in P_: cmd += ["-ss", f"{off:.2f}", "-t", f"{a_:.2f}", "-i", src]
+    fc = f"[0:v]{vf(1.0)}[v0];" + ";".join(f"[{k + 1}:v]{vf(P_[k][3])}[v{k + 1}]" for k in range(n)) + ";" + "".join(f"[v{k}]" for k in range(n + 1)) + f"concat=n={n + 1}:v=1:a=0[o]"
     tmp = out[:-4] + "_h.mp4"
     if subprocess.run(cmd + ["-filter_complex", fc, "-map", "[o]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", tmp]).returncode == 0:
         os.replace(tmp, out); open(out + ".hyb", "w").close(); HYB += 1
@@ -4696,7 +4704,7 @@ def stabilize(frames, mouth_qs=(1,2,3,4,5,6)):
     med = cv2.GaussianBlur(np.median(np.stack(diffs), 0), (0, 0), max(3, f0.shape[1]*0.012))
     cy, cx = np.unravel_index(np.argmax(med), med.shape); thr = med[cy, cx]*0.35
     ys, xs = np.where(med > thr); keep = (np.abs(ys - cy) < f0.shape[0]*0.12) & (np.abs(xs - cx) < f0.shape[1]*0.2)
-    ys, xs = ys[keep], xs[keep]; ry = max(6, (ys.max() - ys.min())*0.75); rx = max(8, (xs.max() - xs.min())*0.7)
+    ys, xs = ys[keep], xs[keep]; ry = max(10, (ys.max() - ys.min())*1.1); rx = max(14, (xs.max() - xs.min())*1.35); cx = int(xs.mean())   # весь рот, а не половина
     yy, xx = np.mgrid[:f0.shape[0], :f0.shape[1]]; d = ((yy - cy)/ry)**2 + ((xx - cx)/rx)**2
     m = np.clip((1.25 - d)/0.5, 0, 1)[..., None]
     out = dict(frames)
