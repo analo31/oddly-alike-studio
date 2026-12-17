@@ -2,3 +2,4 @@ huggingface_hub<1.0
 transformers==4.46.3
 tokenizers<0.21
 numpy<2.3
+torch<2.10

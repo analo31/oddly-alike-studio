@@ -44,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libcairo2-dev libpango1.0-dev pkg-config
           pip install -q --upgrade pip
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
           pip install -q "transformers==4.46.3" accelerate snac soundfile gradio_client "huggingface_hub<1.0" scipy pillow opencv-python-headless manim
           pip install -q llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
       - name: Озвучиваю свою часть абзацев
@@ -66,7 +66,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
           pip install -q "transformers==4.46.3" scipy sentencepiece
           python music_gen.py
       - uses: actions/upload-artifact@v4
@@ -96,7 +96,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-dejavu-core
           pip install -q --upgrade pip
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
           pip install -q "transformers==4.46.3" accelerate snac soundfile gradio_client "huggingface_hub<1.0" scipy pillow opencv-python-headless manim playwright
           pip install -q llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
           python -m playwright install --with-deps chromium
