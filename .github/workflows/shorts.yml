@@ -1,0 +1,163 @@
+name: Шортсы 9:16 (выпуск 7)
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice_run_id:
+        description: "Номер прошлого запуска, чей голос взять (пусто — озвучить заново)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: episode
+  cancel-in-progress: false
+
+env:
+  PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
+  PYTHONUNBUFFERED: "1"
+  QA_LITE: "1"
+
+jobs:
+  voice:
+    name: Озвучка (поток ${{ matrix.shard }} из 6)
+    if: ${{ github.event.inputs.voice_run_id == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      IN_DIR: ${{ github.workspace }}
+      WORK_DIR: /home/runner/ep
+      VOICE_SHARD: ${{ matrix.shard }}/6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Программы для голоса
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libcairo2-dev libpango1.0-dev pkg-config
+          pip install -q --upgrade pip
+          pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers==4.46.3" accelerate snac soundfile gradio_client "huggingface_hub<1.0" scipy pillow opencv-python-headless manim
+          pip install -q llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Озвучиваю свою часть абзацев
+        run: python studio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-${{ matrix.shard }}
+          path: /home/runner/ep/voice_john/p*
+          if-no-files-found: error
+          retention-days: 30
+
+  music:
+    name: Музыка под настроение частей
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers==4.46.3" scipy sentencepiece
+          python music_gen.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music
+          path: music_out/
+          retention-days: 30
+
+  short:
+    name: Шортс ${{ matrix.n }}
+    needs: [voice, music]
+    if: ${{ !cancelled() && (needs.voice.result == 'success' || needs.voice.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+        include:
+          - n: 1
+            short: '{"name": "drunk", "first": "At 1 a.m., seventeen hours in", "last": "legally drunk in every", "hook": ["17 HOURS AWAKE", "= DRUNK?"], "end_lines": ["WOULD YOU DRIVE", "AFTER 17 HOURS?"]}'
+          - n: 2
+            short: '{"name": "hallucinations", "first": "The pattern on John''s wallpaper", "last": "bury him alive", "hook": ["72 HOURS NO SLEEP", "THE WALLS START MOVING"], "end_lines": ["WHAT WOULD YOUR", "BRAIN SHOW YOU?"]}'
+          - n: 3
+            short: '{"name": "mirror", "first": "Ninety-six hours", "last": "forgotten what he was doing", "hook": ["DAY 5 NO SLEEP", "DON''T LOOK IN THE MIRROR"], "end_lines": ["HOW MANY DAYS", "COULD YOU LAST?"]}'
+    env:
+      IN_DIR: ${{ github.workspace }}
+      WORK_DIR: /home/runner/ep
+      PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
+      EP_VERT: ${{ matrix.short }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Освобождаю место на диске
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Программы
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-dejavu-core
+          pip install -q --upgrade pip
+          pip install -q "torch<2.10" --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers==4.46.3" accelerate snac soundfile gradio_client "huggingface_hub<1.0" scipy pillow opencv-python-headless manim playwright
+          pip install -q llama-cpp-python --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+          python -m playwright install --with-deps chromium
+      - name: Собираю озвучку из 6 потоков
+        uses: actions/download-artifact@v4
+        with:
+          pattern: voice-*
+          path: /home/runner/ep/voice_john
+          merge-multiple: true
+          run-id: ${{ github.event.inputs.voice_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Беру музыку
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: music
+          path: /home/runner/ep
+      - name: Делаю шортс 9:16
+        timeout-minutes: 280
+        run: python studio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ matrix.n }}
+          path: /home/runner/ep/short_*.mp4
+          retention-days: 30
+
+  publish:
+    name: Выкладываю шортсы
+    needs: [short]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: short-*
+          path: out
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: voice-*
+          path: voice
+          merge-multiple: true
+          run-id: ${{ github.event.inputs.voice_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          (cd voice && zip -q -r ../voice_ep7.zip .) || true
+          gh release create "ep7-shorts-run${{ github.run_number }}" out/*.mp4 $( [ -f voice_ep7.zip ] && echo voice_ep7.zip ) --title "Шортсы выпуска 7 — запуск ${{ github.run_number }}" --notes "Три шортса 9:16 — файлы short_*.mp4 ниже."

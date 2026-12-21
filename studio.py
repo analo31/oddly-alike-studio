@@ -2577,11 +2577,12 @@ def NEED(i): return 1 if DUR[i] <= 4.2 else min(4, int(math.ceil(DUR[i]/3.2)))
 TRIED = set()
 def pick_real():
     """строгая проверка: 1) только настоящие съёмки (без анимаций) 2) большая нейросеть CLIP по превью 3) ещё раз по 3 кадрам из того куска, что попадёт в видео"""
-    if VERT or not PIXABAY_KEY or not REAL: return
-    if all(os.path.exists(os.path.join(WORK, "clips_john", f"s{i:03d}.mp4")) for i in REAL): return   # всё готово — CLIP/видеокарта не нужны
+    if not PIXABAY_KEY or not REAL: return
+    if not VERT and all(os.path.exists(os.path.join(WORK, "clips_john", f"s{i:03d}.mp4")) for i in REAL): return   # всё готово — CLIP/видеокарта не нужны
     import urllib.parse
     items, meta = [], {}
     for i, (q, cap) in ALLQ.items():
+        if VERT and not (VK0 <= i <= VK1): continue                     # шортс: сток только для своего куска
         need = min(DUR[i], 4.2) + 0.6; cands = []
         for qq in (q, " ".join(q.split()[:2])):
             try: hits = json.loads(http_get("https://pixabay.com/api/videos/?" + urllib.parse.urlencode(
@@ -2648,7 +2649,7 @@ def real_clip(i, out):
     P_ = _pieces(REAL_SRC[i][:NEED(i)], DUR[i] + 0.4); n = len(P_)
     cmd = ["ffmpeg", "-y", "-loglevel", "error"]
     for src, off, a_, k_ in P_: cmd += ["-ss", f"{off:.2f}", "-t", f"{a_:.2f}", "-i", src]
-    vf = lambda k_: f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts={k_:.3f}*(PTS-STARTPTS),fps={FPS},eq=contrast=1.05:saturation=1.0,setsar=1"
+    vf = lambda k_: f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setpts={k_:.3f}*(PTS-STARTPTS),fps={FPS},eq=contrast=1.05:saturation=1.0,setsar=1"
     fc = ";".join(f"[{k}:v]{vf(P_[k][3])}[v{k}]" for k in range(n)) + ";" + "".join(f"[v{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=0[o]"
     cmd += ["-filter_complex", fc, "-map", "[o]", "-an", "-pix_fmt", "yuv420p", out]
     return subprocess.run(cmd).returncode == 0 and os.path.exists(out)
@@ -4406,7 +4407,7 @@ from playwright.sync_api import sync_playwright
 html, jf, outdir, fps, ofps, W, H = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7])
 jobs = json.load(open(jf)); t0 = time.time(); ok = 0
 with sync_playwright() as pw:
-    br = pw.chromium.launch(args=["--no-sandbox"]); pg = br.new_page(viewport={"width": 1920, "height": 1080})
+    br = pw.chromium.launch(args=["--no-sandbox"]); pg = br.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=(H/1080 if H > W else 1))
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     for j in jobs:
         i, sc, d_ = j["i"], j["sc"], j["d"]; n = int(math.ceil(d_*fps)); fd = os.path.join("/tmp/sil_frames", "s%03d" % i); os.makedirs(fd, exist_ok=True)
@@ -4415,7 +4416,27 @@ with sync_playwright() as pw:
             pg.evaluate("seek(%.4f)" % (k/fps)); pg.screenshot(path=os.path.join(fd, "f_%05d.jpg" % k), type="jpeg", quality=93)
         if errs: print("  силуэт %d (%s): ошибка в сцене — %s" % (i, sc, errs[0][:120]), flush=True); continue
         out = os.path.join(outdir, "s%03d.mp4" % i); os.makedirs(outdir, exist_ok=True)
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(fd, "f_%05d.jpg"), "-vf", "scale=%d:%d:flags=lanczos,fps=%d" % (W, H, ofps),
+        vf_ = "scale=%d:%d:flags=lanczos,fps=%d" % (W, H, ofps)
+        if H > W:                                   # шортс 9:16: сцена нарисована в высоком разрешении, вырезаем вертикальное окно там, где действие
+            import numpy as np
+            from PIL import Image
+            prof = None
+            for k in sorted({0, n//3, (2*n)//3, n - 1}):
+                a = np.asarray(Image.open(os.path.join(fd, "f_%05d.jpg" % k)).convert("L"), np.float32)
+                p_ = (np.abs(a - np.median(a)) > 40).sum(0).astype(np.float64); prof = p_ if prof is None else prof + p_
+            ih_, iw_ = a.shape; cw_ = int(round(ih_*W/H)) // 2 * 2
+            cs_ = np.convolve(prof, np.ones(cw_), "valid"); xs_ = np.arange(len(cs_)); c0_ = (iw_ - cw_)/2
+            cs_ = cs_ + cs_.max()*0.25*(1 - np.abs(xs_ - c0_)/max(1, c0_))      # при равенстве — ближе к центру
+            x_ = int(np.argmax(cs_))
+            sm_ = np.convolve(prof, np.ones(41)/41, "same"); on_ = np.where(sm_ > sm_.max()*0.12)[0]
+            l_, r_ = (int(on_[0]), int(on_[-1])) if len(on_) else (x_, x_ + cw_)
+            if r_ - l_ <= cw_ + 40:                 # всё действие влезает — окно стоит
+                x_ = int(min(max(0, (l_ + r_)/2 - cw_/2), iw_ - cw_)); xe_ = "%d" % x_
+            else:                                   # действие шире кадра — камера плавно едет слева направо
+                xa_ = int(min(max(0, l_ - 30), iw_ - cw_)); xb_ = int(min(max(0, r_ + 30 - cw_), iw_ - cw_)); D_ = max(1.0, n/fps)
+                xe_ = "%d+%d*(0.5-0.5*cos(PI*min(max((t-0.4)/%.2f,0),1)))" % (xa_, xb_ - xa_, max(0.5, D_ - 1.2))
+            vf_ = "crop=%d:%d:'%s':0,scale=%d:%d:flags=lanczos,fps=%d" % (cw_, ih_, xe_, W, H, ofps)
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(fd, "f_%05d.jpg"), "-vf", vf_,
                "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", out]
         if subprocess.run(cmd).returncode == 0: ok += 1
         subprocess.run(["rm", "-rf", fd])
@@ -4500,7 +4521,7 @@ for i, (k_, p_) in SPEC.items():                                           # д�
     if k_ != "b3d" or i in B3D_BAD or i not in REAL_SRC or DUR[i] <= 6.5 or not os.path.exists(out) or os.path.exists(out + ".hyb"): continue
     T1 = min(5.0, max(3.5, DUR[i]*0.5)); D2 = DUR[i] + 0.4 - T1; n = max(1, min(len(REAL_SRC[i]), int(math.ceil(D2/3.5))))
     P_ = _pieces(REAL_SRC[i][:n], D2); T1 += max(0.0, D2 - sum(a_*k_ for _, _, a_, k_ in P_))   # если стока мало — анимация идёт дольше, без стоп-кадра
-    vf = lambda k_: f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setpts={k_:.3f}*(PTS-STARTPTS),fps={FPS},setsar=1"
+    vf = lambda k_: f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setpts={k_:.3f}*(PTS-STARTPTS),fps={FPS},setsar=1"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-t", f"{T1:.2f}", "-i", out]
     for src, off, a_, k_ in P_: cmd += ["-ss", f"{off:.2f}", "-t", f"{a_:.2f}", "-i", src]
     fc = f"[0:v]{vf(1.0)}[v0];" + ";".join(f"[{k + 1}:v]{vf(P_[k][3])}[v{k + 1}]" for k in range(n)) + ";" + "".join(f"[v{k}]" for k in range(n + 1)) + f"concat=n={n + 1}:v=1:a=0[o]"
