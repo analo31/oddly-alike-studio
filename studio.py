@@ -4968,6 +4968,13 @@ def hud_state(j, dt):
     return (pv + (hv - pv)*e, math.sin(math.pi*min(1.0, dt/1.6)), 1.0)
 SPOTXY = {"L": (0.29, 0.54), "R": (0.71, 0.54), "CL": (0.13, 0.80), "CR": (0.87, 0.80), "B": (0.5, 0.84)}
 HOSTXY = {"L": (0.2, 0.975), "R": (0.8, 0.975), "CL": (0.1, 0.985), "CR": (0.9, 0.985), "B": (0.5, 0.985)}   # точка ног ведущего
+if VERT: HOSTXY["CR"] = (0.79, 0.985)
+if VERT:                                                              # шортс: ведущий небольшой и только на графике (внизу) и на стоке (в углу), на силуэтах его нет
+    for j_ in range(len(SH)):
+        k_ = PLAN[j_][4][0] if j_ < len(PLAN) else "big"
+        if k_ == "b3d": SPOT[j_] = None
+        elif j_ in REAL and j_ in REAL_SRC: SPOT[j_], HSIZE[j_] = "CR", 0.30
+        else: SPOT[j_], HSIZE[j_] = "B", 0.36
 for f in (range(int(VT0*FPS), int(VT1*FPS)) if VERT else range(NF)):
     t = f/FPS
     j = max(k for k in range(len(SH)) if starts[k] <= t + 1e-6)
