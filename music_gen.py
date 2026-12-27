@@ -1,7 +1,12 @@
 # Автомузыка: делит выпуск на части (как в плане), по словам части выбирает настроение и генерирует под каждое настроение 30-секундную петлю (MusicGen)
 import os, re, json, subprocess, numpy as np, scipy.io.wavfile as wf, torch
-src = open("studio.py", encoding="utf-8").read()
-raw = src[src.index("_RAW = ["):src.index("PLAN, SEC_END, HUDH")]
+EP = os.environ.get("EPISODE", "7")
+src = open("studio.py" if EP == "7" else f"ep{EP}.py", encoding="utf-8").read()
+raw = src[src.index("_RAW = ["):(src.index("PLAN, SEC_END, HUDH") if EP == "7" else len(src))]
+import ast as _ast
+def _lit(name):                                                                  # настройки музыки выпуска (если есть в epN.py)
+    for nd in _ast.parse(src).body:
+        if isinstance(nd, _ast.Assign) and getattr(nd.targets[0], "id", "") == name: return _ast.literal_eval(nd.value)
 secs, cur = [], []
 for ln in raw.splitlines():
     t = ln.strip()
@@ -12,6 +17,7 @@ KW = {"eerie": r"hallucin|breath|crawl|flame|fire|undertaker|spider|psychosis|pa
       "sad": r"sick|hospital|died|dying|miss|alone|cry|lost|stares|snaps|hangs up|insurance|short\b|tears",
       "hope": r"wakes|keep what|learn|tonight|night shift|drawing|feedback|smile|hug|arms",
       "tense": r"crash|alarm|drunk|danger|seconds|highway|scream|bet|hours|late|red light|risk"}
+KW = (_lit("MUSIC_KW") if EP != "7" else None) or KW
 def mood(t):
     t = t.lower(); sc = {k: len(re.findall(v, t)) for k, v in KW.items()}; m = max(sc, key=sc.get)
     return m if sc[m] > 0 else "tense"
@@ -22,6 +28,7 @@ PROMPT = {"tense": "tense documentary underscore, steady ticking clock tick-tock
           "sad": "slow emotional solo piano, melancholic, soft strings, cinematic, intimate",
           "eerie": "dark eerie ambient drone, unsettling, hallucination, reversed textures, mysterious",
           "hope": "warm hopeful piano and strings, gentle resolution, uplifting, cinematic ending"}
+PROMPT = (_lit("MUSIC_PROMPT") if EP != "7" else None) or PROMPT
 print("Части и настроение:", list(zip(range(len(MOODS)), MOODS)), flush=True)
 from transformers import AutoProcessor, MusicgenForConditionalGeneration
 torch.set_num_threads(os.cpu_count())

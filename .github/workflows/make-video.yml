@@ -1,4 +1,4 @@
-name: Сделать видео (выпуск 7)
+name: Сделать видео
 
 on:
   workflow_dispatch:
@@ -7,6 +7,10 @@ on:
         description: "Номер прошлого запуска, чей голос взять (пусто — озвучить заново)"
         required: false
         default: ""
+      episode:
+        description: "Номер выпуска (7, 8, …)"
+        required: false
+        default: "8"
 
 permissions:
   contents: write
@@ -20,6 +24,7 @@ env:
   PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
   PYTHONUNBUFFERED: "1"
   QA_LITE: "1"
+  EPISODE: ${{ github.event.inputs.episode || '8' }}
 
 jobs:
   voice:
@@ -54,7 +59,7 @@ jobs:
           name: voice-${{ matrix.shard }}
           path: /home/runner/ep/voice_john/p*
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 30
 
   music:
     name: Музыка под настроение частей
@@ -73,7 +78,7 @@ jobs:
         with:
           name: music
           path: music_out/
-          retention-days: 3
+          retention-days: 30
 
   render:
     name: Сцены, монтаж и выкладка
@@ -122,4 +127,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "ep7-run${{ github.run_number }}" /home/runner/ep/episode7_full.mp4 /home/runner/ep/qa_report.csv --title "Выпуск 7 — запуск ${{ github.run_number }}" --notes "Готовое видео — файл episode7_full.mp4 ниже, нажми, чтобы скачать."
+          gh release create "ep${EPISODE}-run${{ github.run_number }}" /home/runner/ep/episode${EPISODE}_full.mp4 $(ls /home/runner/ep/qa_report.csv 2>/dev/null) --title "Выпуск ${EPISODE} — запуск ${{ github.run_number }}" --notes "Готовое видео — файл episode${EPISODE}_full.mp4 ниже, нажми, чтобы скачать."

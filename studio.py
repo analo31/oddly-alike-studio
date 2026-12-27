@@ -2008,16 +2008,43 @@ def tpl_reality(sc, z, w, label=None, merged=False):
     if merged:
         for _ in range(2): sc.play(Wiggle(VGroup(a, b), scale_value=1.04, rotation_angle=0.03*TAU), run_time=0.7)
 
-def tpl_fiction(sc, z, w, label=None):
+def tpl_fiction(sc, z, w, label=None, who="JOHN"):
     """честная оговорка: Джон выдуман, факты — настоящие"""
     lab6(sc, z, w, label)
     s = min(1.0, w/6.5)
     p = person_icon(1.1*s, CREAM).move_to(z + UP*1.0 + LEFT*1.9*s)
-    t1 = fit(T("JOHN = FICTION", 46, CREAM), w*0.6).next_to(p, RIGHT, buff=0.35)
+    t1 = fit(T(who + " = FICTION", 46, CREAM), w*0.6).next_to(p, RIGHT, buff=0.35)
     ck = VMobject(stroke_color=YEL, stroke_width=12).set_points_as_corners([LEFT*0.35 + UP*0.02, DOWN*0.3, RIGHT*0.5 + UP*0.45]).scale(s).move_to(z + DOWN*0.8 + LEFT*1.9*s)
     t2 = VGroup(fit(T("EVERY FACT", 46, YEL), w*0.6), fit(T("= REAL RESEARCH", 46, YEL), w*0.6)).arrange(DOWN, buff=0.15, aligned_edge=LEFT).next_to(ck, RIGHT, buff=0.35)
     sc.play(FadeIn(p, shift=UP*0.2), FadeIn(t1, shift=RIGHT*0.2), run_time=0.6)
     sc.play(Create(ck), FadeIn(t2, shift=RIGHT*0.2), run_time=0.7)
+
+def tpl_lifespan(sc, z, w, label=None, adult=False):
+    """кривая дожития охотников-собирателей: резкий спад в детстве, ровно до ~40, потом вниз к 70"""
+    lab6(sc, z, w, label)
+    s = min(1.0, w/7.0); Wd, Hd = w*0.78, 3.2*s
+    o = z + LEFT*Wd/2 + DOWN*1.6*s
+    X = lambda a_: Wd*a_/80; Y = lambda p_: Hd*p_
+    ax = VGroup(Line(o, o + RIGHT*Wd, color=GREY_B, stroke_width=4), Line(o, o + UP*Hd, color=GREY_B, stroke_width=4))
+    tk = VGroup(*[fit(T(str(a_), 24, GREY_B, MEDIUM), 0.6).move_to(o + RIGHT*X(a_) + DOWN*0.35) for a_ in (0, 20, 40, 60, 80)])
+    yl = fit(T("STILL ALIVE", 22, GREY_B, MEDIUM), 2.0).next_to(o + UP*Hd, RIGHT, buff=0.15)
+    xl = fit(T("AGE", 22, GREY_B, MEDIUM), 1.0).next_to(o + RIGHT*Wd, UP, buff=0.15)
+    pts = [(0, 1.0), (1, 0.82), (5, 0.68), (15, 0.57), (25, 0.53), (40, 0.47), (50, 0.39), (60, 0.27), (70, 0.13), (80, 0.03)]
+    cv = VMobject(color=TEAL, stroke_width=8).set_points_smoothly([o + RIGHT*X(a_) + UP*Y(p_) for a_, p_ in pts])
+    sc.play(Create(ax), FadeIn(tk), FadeIn(yl), FadeIn(xl), run_time=0.4)
+    sc.play(Create(cv), run_time=1.8, rate_func=rate_functions.ease_in_out_sine)
+    if not adult:
+        kid = Polygon(o, o + UP*Y(1.0), o + RIGHT*X(15) + UP*Y(0.57), o + RIGHT*X(15), fill_color=CORAL, fill_opacity=0.35, stroke_width=0)
+        tx = fit(T("CHILDHOOD", 28, CORAL), X(15) + 1.2).next_to(o + RIGHT*X(7.5) + UP*Y(1.0), UP, buff=0.12)
+        av = DashedLine(o + RIGHT*X(30), o + RIGHT*X(30) + UP*Hd*0.95, color=YEL, stroke_width=4)
+        at = fit(T("AVERAGE ≈ 30", 30, YEL), w*0.35).next_to(av.get_top(), RIGHT, buff=0.15)
+        sc.play(FadeIn(kid), FadeIn(tx), run_time=0.6); sc.play(Create(av), FadeIn(at), run_time=0.6)
+    else:
+        band = Rectangle(width=X(25), height=Hd, fill_color=TEAL, fill_opacity=0.15, stroke_width=0).move_to(o + RIGHT*X(27.5) + UP*Hd/2)
+        old = Dot(o + RIGHT*X(65) + UP*Y(0.2), radius=0.14, color=YEL)
+        ot = fit(T("60–70", 36, YEL), 1.8).next_to(old, UP + RIGHT*0.3, buff=0.15)
+        bt = fit(T("FLAT UNTIL ~40", 26, TEAL), X(25) + 0.6).next_to(band.get_top(), DOWN, buff=0.15)
+        sc.play(FadeIn(band), FadeIn(bt), run_time=0.6); sc.play(FadeIn(old, scale=2), FadeIn(ot), Flash(old, color=YEL), run_time=0.7)
 
 def tpl_blank(sc, z, w, label=None):
     sc.wait(0.2)
@@ -2123,11 +2150,13 @@ _RAW = [
 ("I made a whole video about that, with a dog learning tricks and a machine learning the exact same way. It's right here. Go watch it next.", "happy", 0, "idle", S_("endcard"), -1),
 ("And tonight, when you go to bed, you're not switching off. You're clocking in for the night shift.", "calm", 0, "idle", S_("endcard"), -1),
 ]
+EP = os.environ.get("EPISODE", "7")                                          # номер выпуска: план и настройки берутся из epN.py (7 — встроенный)
+if EP != "7": exec(open(os.path.join(INDIR, f"ep{EP}.py"), encoding="utf-8").read())
 PLAN, SEC_END, HUDH = [], set(), []          # HUDH: часы без сна для шкалы в углу (−1 = шкалы нет)
 for _x in _RAW:
     if _x == "---": SEC_END.add(len(PLAN) - 1)
     else: PLAN.append(_x[:5]); HUDH.append(_x[5] if len(_x) > 5 else (HUDH[-1] if HUDH else -1))
-BROLL = {"coffee": "coffee machine night", "photo": "father daughter", "hospital": "hospital bed patient", "bet": "office coworkers laughing",
+BROLL = globals().get("BROLL_EP") or {"coffee": "coffee machine night", "photo": "father daughter", "hospital": "hospital bed patient", "bet": "office coworkers laughing",
  "euphoria": "busy office typing", "redlight": "traffic light night", "cups": "coffee cups tired", "stapler": "angry man office", "alarm7": "brain scan",
  "miacall": "sad man phone", "vending": "vending machine", "blackout": "tired man computer night", "route": "delivery truck city", "car": "night driving",
  "walls": "psychedelic pattern", "tripp": "radio studio microphone", "drawer": "fire flames", "undertaker": "dark hallway", "mirror": "man mirror reflection",
@@ -2139,7 +2168,7 @@ def _kwq(tx):                                                              # з�
     ws = [w.strip(".,!?;:—…\"'").lower() for w in tx.split()]; ws = [w for w in ws if len(w) > 4 and w not in _STOPW and w.isalpha()]
     return " ".join(sorted(set(ws), key=lambda w: -len(w))[:2]) or None
 for _k, (_tx, _em, _h, _act, _v) in enumerate(PLAN):
-    if _v[0] == "b3d" and len(_tx.split()) >= 14 and not _v[1].get("fb") and _v[1]["scene"] not in ("sil_endcard", "sil_blackout", "sil_alarm7", "sil_nightshift", "sil_folders"):
+    if _v[0] == "b3d" and len(_tx.split()) >= 14 and not _v[1].get("fb") and _v[1]["scene"] not in globals().get("NOSTOCK_EP", ("sil_endcard", "sil_blackout", "sil_alarm7", "sil_nightshift", "sil_folders")):
         _v[1]["fb"] = BROLL.get(_v[1]["scene"][4:]) or _kwq(_tx)
 print("Кадров в плане:", len(PLAN), "| реальных:", sum(1 for p in PLAN if p[4][0] == "real"), "| 3D:", sum(1 for p in PLAN if p[4][0] == "b3d"))
 
@@ -4337,11 +4366,162 @@ function chairScene(sleep){ wall("#aebcba","#66787a","#1c2526");
   const f=E((u-.12)/.3);P.torso.setAttribute("transform",R(18*f,720,860));P.head.setAttribute("transform",R(18+30*f,820,520));if(P.lid)P.lid.setAttribute("height",f>.2?26:16);
   const dim=E((u-.45)/.4);$("cam").setAttribute("opacity",1-.5*dim);$("cl").setAttribute("opacity",.3*(1-dim));zz(t,560,560,.5*D);};}
 SC.chair=()=>chairScene(false);SC.chairfall=()=>chairScene(true);
+// ======================= EP8 · ICE AGE (Naya) =======================
+const BONE="#e9dcc0",FUR="#3a2c22";
+function fireAt(par,x,y,s=1,id="f"){ // flames + glow; returns upd(t,level 0..1)
+ const gl=el($("glow"),"ellipse",{cx:x,cy:y-60*s,rx:260*s,ry:200*s,fill:"#ff9a3c",opacity:.5,filter:"url(#soft)"});
+ const g=el(par,"g",{transform:`translate(${x} ${y}) scale(${s})`});
+ el(g,"path",{fill:INK,d:"M-90 0 L-60 -26 L60 -26 L90 0Z"});[-50,-10,30].forEach((a,i)=>el(g,"rect",{x:a,y:-34,width:46,height:12,rx:6,fill:BONE,transform:`rotate(${i%2?14:-12} ${a+23} -28)`}));
+ const fl=[["#ffb347",1],["#ff7b2e",.78],["#ffe38a",.48]].map(([c,k])=>el(g,"path",{fill:c}));
+ const co=el(g,"ellipse",{cx:0,cy:-26,rx:60,ry:10,fill:"#ff5a1e",opacity:0});
+ return (t,lv=1)=>{fl.forEach((p,i)=>{const k=[1,.78,.48][i]*lv,h=(150+30*Math.sin(t*9+i*2))*k,w=60*k+6,sw=14*Math.sin(t*6+i);
+   p.setAttribute("d",`M${-w} -26 Q${-w*.9} ${-26-h*.45} ${sw-w*.2} ${-26-h*.7} Q${sw} ${-26-h} ${sw+w*.15} ${-26-h*.65} Q${w*.95} ${-26-h*.4} ${w} -26Z`);p.setAttribute("opacity",lv>.05?1:0);});
+  co.setAttribute("opacity",cl(1.2-lv)*(.6+.4*Math.sin(t*5)));gl.setAttribute("opacity",(.15+.45*lv)*(.85+.15*Math.sin(t*7)));gl.setAttribute("rx",(120+160*lv)*s);};}
+function snowFx(n=140,seed=3){const fl=[];let r=seed;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280;};
+ for(let i=0;i<n;i++)fl.push({e:el($("fx"),"ellipse",{rx:2+rnd()*4,ry:1.5+rnd()*2,fill:"#eef4ff",opacity:.5+rnd()*.5}),x:rnd()*2400-200,y:rnd()*1200,v:.6+rnd()*.8});
+ return (t,wind=1)=>fl.forEach(f=>{const x=((f.x+t*620*wind*f.v)%2500+2500)%2500-260,y=((f.y+t*110*f.v+30*Math.sin(t*2+f.x))%1200+1200)%1200-60;
+  f.e.setAttribute("cx",x);f.e.setAttribute("cy",y);f.e.setAttribute("rx",(2+4*f.v)*(1+1.6*wind*f.v));});}
+function hills(par,y=880,c=INK){el(par,"path",{fill:c,d:`M-300 ${y} Q200 ${y-70} 600 ${y-20} Q1000 ${y+30} 1400 ${y-50} Q1800 ${y-90} 2300 ${y-10} V1400 H-300Z`});}
+function boneDome(par,x,y,s=1,door=true){const g=el(par,"g",{transform:`translate(${x} ${y}) scale(${s})`});
+ el(g,"path",{fill:INK,d:"M-330 0 Q-320 -300 0 -330 Q320 -300 330 0Z"});
+ for(let i=0;i<9;i++){const a=-150+i*37.5;el(g,"path",{fill:"none",stroke:"#2b2724","stroke-width":10,d:`M${a} 0 Q${a*0.85} -170 ${a*0.35} -310`});}           // tusk ribs on the hide
+ for(let i=0;i<7;i++)el(g,"path",{fill:"#2b2724",d:`M${-320+i*95} 0 q20 -60 45 -50 q30 8 30 50Z`});                                             // jaw bones at the base
+ const tk=[[-120,1],[120,-1]].map(([cx,f])=>el(g,"path",{fill:"none",stroke:BONE,"stroke-width":18,"stroke-linecap":"round",d:`M${cx} 0 Q${cx+f*-40} -150 ${cx+f*80} -230`}));
+ let dr=null;if(door){dr=el(g,"path",{fill:"#ffb04a",d:"M-60 0 Q-60 -140 0 -150 Q60 -140 60 0Z"});}
+ return {g,door:dr};}
+function mammoth(par,x,y,s=1,flip=false){const g=el(par,"g",{});
+ el(g,"path",{fill:INK,d:"M-230 -120 Q-250 -330 -60 -360 Q60 -400 150 -330 Q230 -280 240 -170 L235 -110 H-230Z"});               // body + hump
+ el(g,"path",{fill:INK,d:"M140 -340 Q260 -380 300 -290 Q330 -220 300 -150 Q290 -60 320 0 L295 0 Q262 -60 262 -140 L230 -170Z"});    // head + trunk
+ el(g,"path",{fill:"none",stroke:BONE,"stroke-width":16,"stroke-linecap":"round",d:"M265 -190 Q340 -100 250 -60 Q200 -50 205 -95"});       // tusk
+ el(g,"path",{fill:INK,d:"M-250 -170 Q-280 -120 -262 -80 L-248 -150Z"});                                                          // tail
+ for(let i=0;i<12;i++)el(g,"path",{fill:INK,d:`M${-220+i*38} -125 l10 40 l12 -38Z`});                                              // shaggy fringe
+ const legs=[-180,-90,60,150].map(cx=>el(g,"path",{fill:INK,d:`M${cx-30} -130 H${cx+30} L${cx+26} 0 H${cx-26}Z`}));
+ return {g,set:(t,px,walk=1)=>{g.setAttribute("transform",`translate(${px} ${y}) scale(${flip?-s:s} ${s})`);legs.forEach((l,i)=>l.setAttribute("transform",R(9*walk*Math.sin(t*3+(i%2?Math.PI:0)),[-180,-90,60,150][i],-130)));}};}
+function bundle(par,x,y,s=1){const g=el(par,"g",{transform:`translate(${x} ${y}) scale(${s})`});
+ el(g,"path",{fill:FUR,d:"M-70 10 Q-80 -50 -20 -62 Q50 -70 72 -20 Q80 20 40 34 Q-40 44 -70 10Z"});el(g,"circle",{cx:46,cy:-46,r:24,fill:"#2a201a"});
+ for(let i=0;i<7;i++)el(g,"path",{fill:"#4d3a2c",d:`M${-60+i*18} ${-50+(i%2)*6} l8 -10 l6 12Z`});return g;}
+function naya(par,o={}){const P=seated(par,{pony:1,coat:1,...o});P.arm.setAttribute("opacity",0);       // arms wrapped around the baby
+ const ar=el(P.torso,"path",{fill:INK,d:"M790 570 Q860 560 880 640 Q900 720 860 760 L800 770 Q770 740 800 720 L840 700 Q850 650 812 610Z"});
+ P.baby=bundle(P.torso,880,700,1.1);el(P.torso,"path",{fill:INK,d:"M820 720 Q900 760 960 720 Q975 740 950 760 Q880 790 812 760Z"});return P;}
+function interior(){wall("#c08a56","#6e4830","#1a120c");
+ el($("back"),"path",{fill:"#6b4a33",opacity:.55,d:"M-300 1046 Q-200 -120 960 -160 Q2120 -120 2220 1046Z"});
+ for(let i=0;i<8;i++)el($("back"),"path",{fill:"none",stroke:"#4a3426","stroke-width":26,d:`M${-100+i*300} 1046 Q${300+i*90} 200 ${960} ${-120+i*10}`,opacity:.8});
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});}
+SC.blizzard=()=>{ wall("#5f7894","#2e3d52","#0e141d");
+ hills($("back"),930,"#1f2a38");const D1=boneDome($("mid"),1250,1000,1.15);el($("glow"),"ellipse",{id:"dg",cx:1250,cy:900,rx:200,ry:160,fill:"#ffb04a",opacity:.5,filter:"url(#soft)"});
+ el($("front"),"path",{fill:INK,d:"M-300 1000 Q400 960 960 1010 Q1500 1050 2300 990 V1400 H-300Z"});const sn=snowFx(170,5);
+ return t=>{sn(t,1.2+.4*Math.sin(t*.8));$("dg").setAttribute("opacity",.35+.15*Math.sin(t*5));D1.door.setAttribute("fill",Math.sin(t*7)>.6?"#ffc46a":"#ffb04a");};};
+SC.steppe=()=>{ wall("#9fb3c7","#5d7085","#1e2732");
+ hills($("back"),860,"#4a5a6c");el($("back"),"circle",{cx:420,cy:300,r:70,fill:"#e8eef4",opacity:.7});
+ const m1=mammoth($("mid"),0,1010,.85),m2=mammoth($("mid"),0,960,.55),m3=mammoth($("back"),0,900,.35);
+ const gr=[];for(let i=0;i<26;i++)gr.push(el($("front"),"path",{fill:INK,d:""}));el($("front"),"rect",{x:-300,y:1030,width:2700,height:400,fill:INK});const sn=snowFx(70,9);
+ return t=>{const u=t/D;m1.set(t,300+320*u);m2.set(t,1100+200*u,.8);m3.set(t,1550+100*u,.6);sn(t,.9);
+  gr.forEach((g,i)=>{const x=-200+i*95,b=18*Math.sin(t*2.2+i);g.setAttribute("d",`M${x} 1034 q${10+b} -50 ${16+b*1.6} -80 q-4 40 4 80 q${12+b} -36 ${26+b} -54 q-8 30 -2 54Z`);});};};
+SC.fireout=()=>{ interior();const F=fireAt($("mid"),1120,980,1.2);const N=naya($("mid"),{});place(N.root,-160,40,.95);
+ el($("back"),"path",{fill:"#2c3e55",d:"M1700 1046 Q1700 760 1840 740 Q1980 760 1980 1046Z"});const sn=()=>{};
+ return t=>{const u=t/D,lv=cl(1-.85*E(u/.85))*(.75+.25*Math.sin(t*3.1)*Math.sin(t*5.3));F(t,lv);sn(t,1.6);
+  N.head.setAttribute("transform",R(14+3*Math.sin(t*.9),820,520));N.torso.setAttribute("transform",R(2*Math.sin(t*1.3),720,860));blink(N,t,12);
+  $("w0").setAttribute("stop-color",lv>.4?"#c08a56":"#7a5236");};};
+SC.naya=()=>{ interior();const F=fireAt($("mid"),1200,990,1.1);const N=naya($("mid"),{});place(N.root,-120,40,1);
+ return t=>{F(t,.8);N.torso.setAttribute("transform",R(4*Math.sin(t*1.4),720,860));N.head.setAttribute("transform",R(16+3*Math.sin(t*1.4+.6),820,520));blink(N,t,14);};};
+SC.wind=()=>{ wall("#7d93ab","#3d4e63","#121a24");hills($("back"),900,"#2a3646");
+ const P=standing($("mid"),{coat:1,hat:0});const sn=snowFx(190,4);el($("front"),"path",{fill:INK,d:"M-300 1030 Q900 1000 2300 1040 V1400 H-300Z"});
+ const hood=el(P.head,"path",{fill:INK,d:"M735 420 Q700 300 790 250 Q880 220 940 290 L900 300 Q840 270 790 300 Q750 340 770 430Z"});
+ return t=>{const u=t/D;place(P.root,500+500*u,1032,1.0);P.body.setAttribute("transform",R(12+2*Math.sin(t*2),0,-20));
+  P.legF.setAttribute("transform",R(16*Math.sin(t*3.2),20,-350));P.legB.setAttribute("transform",R(-16*Math.sin(t*3.2),-20,-350));
+  P.arm.setAttribute("transform",R(-20+4*Math.sin(t*14),10,-578));P.head.setAttribute("transform",`translate(${2*Math.sin(t*23)} 0) `+R(10,820,520));blink(P,t,10);sn(t,1.8);};};
+SC.sew=()=>{ interior();const F=fireAt($("mid"),1500,990,.9);
+ const M=seated($("mid"),{pony:1,coat:1});place(M.root,-60,40,1);
+ const hide=el(M.fore,"g",{});el(hide,"path",{fill:"#5a4232",d:"M1010 700 Q1120 660 1240 700 L1250 820 Q1130 850 1000 820Z"});for(let i=0;i<10;i++)el(hide,"path",{fill:"#3a2a20",d:`M${1005+i*25} 822 l10 18 l8 -16Z`});
+ const nd=el($("fx"),"g",{});el(nd,"path",{d:"M0 0 L110 -6",stroke:BONE,"stroke-width":7,"stroke-linecap":"round"});const th=el($("fx"),"path",{fill:"none",stroke:CREAM,"stroke-width":2.5});
+ return t=>{F(t,.7);const c=(t%1.6)/1.6,up=Math.sin(Math.PI*c);M.arm.setAttribute("transform",R(-18-22*up,820,600));M.fore.setAttribute("transform",R(-10-16*up,905,780));
+  const nx=1110+40*up,ny=760-120*up;nd.setAttribute("transform",`translate(${nx-110} ${ny}) rotate(${-30*up})`);th.setAttribute("d",`M1110 760 Q${nx-40} ${ny+40} ${nx} ${ny}`);
+  M.head.setAttribute("transform",R(18,820,520));blink(M,t,14);};};
+SC.cave=()=>{ wall("#6a7d92","#2c3644","#0b0f14");
+ el($("mid"),"path",{fill:INK,"fill-rule":"evenodd",d:"M-300 -300 H2300 V1400 H-300Z M-300 520 Q100 460 360 560 Q700 680 1100 640 Q1500 600 1700 700 Q1840 780 1760 900 Q1500 1000 1100 960 Q700 930 380 900 Q100 880 -300 940Z"});
+ const F=fireAt($("mid"),1500,915,.55);const ppl=[1380,1440,1590].map((x,i)=>{const P=seated($("mid"),{pony:i==1});place(P.root,x-500*.42,915-860*.42,.42,i==2);return P;});
+ const sn=()=>{};el($("glow"),"ellipse",{cx:1400,cy:860,rx:420,ry:160,fill:"#ff9a3c",opacity:.35,filter:"url(#soft)"});
+ return t=>{F(t,.8);sn(t,1.5);ppl.forEach((P,i)=>blink(P,t+i,8));};};
+SC.bonehouse=()=>{ wall("#8fa3b8","#4a5a6c","#151c24");hills($("back"),930,"#2a3646");el($("front"),"rect",{x:-300,y:1040,width:2700,height:400,fill:INK});
+ const g=el($("mid"),"g",{transform:"translate(1000 1040) scale(1.25)"});
+ const jaws=[];for(let i=0;i<7;i++)jaws.push(el(g,"path",{fill:BONE,d:`M${-320+i*95} 0 q20 -60 45 -50 q30 8 30 50Z`,opacity:0}));
+ const ribs=[];for(let i=0;i<9;i++){const a=-150+i*37.5;ribs.push(el(g,"path",{fill:"none",stroke:BONE,"stroke-width":14,"stroke-linecap":"round",d:`M${a} 0 Q${a*0.85} -170 ${a*0.35} -310`,"stroke-dasharray":"400","stroke-dashoffset":"400"}));}
+ const hide=el(g,"path",{fill:FUR,opacity:0,d:"M-330 0 Q-320 -300 0 -330 Q320 -300 330 0Z"});const door=el(g,"path",{fill:"#ffb04a",opacity:0,d:"M-60 0 Q-60 -140 0 -150 Q60 -140 60 0Z"});
+ const P=standing($("mid"),{coat:1});const sk=snowFx(50,8);
+ return t=>{const u=t/D;jaws.forEach((j,i)=>j.setAttribute("opacity",E((u-.02-i*.03)/.05)));ribs.forEach((r,i)=>r.setAttribute("stroke-dashoffset",400*(1-E((u-.22-i*.035)/.08))));
+  hide.setAttribute("opacity",.92*E((u-.62)/.14));door.setAttribute("opacity",E((u-.8)/.08));place(P.root,380,1040,.9);P.arm.setAttribute("transform",R(-40-20*Math.sin(t*3)*(u<.6),10,-578));blink(P,t,4);sk(t,.7);};};
+SC.lightning=()=>{ wall("#3c4a63","#1d2433","#07090e");hills($("back"),900,"#141a24");
+ const tree=el($("mid"),"path",{fill:INK,d:"M1250 1040 L1262 760 L1180 640 L1200 630 L1268 720 L1280 560 L1300 560 L1302 700 L1380 600 L1396 612 L1310 760 L1318 1040Z"});
+ const bolt=el($("fx"),"path",{fill:"#fff6c8",d:"M1300 -40 L1240 220 L1300 230 L1230 470 L1290 480 L1280 600 L1360 360 L1300 350 L1370 120 L1310 110Z",opacity:0});
+ const F=fireAt($("mid"),1285,640,.8);const G=fireAt($("mid"),1150,1040,.7);el($("front"),"rect",{x:-300,y:1040,width:2700,height:400,fill:INK});
+ const P=standing($("mid"),{coat:1});const br=el(P.arm,"g",{});el(br,"path",{d:"M40 -370 L70 -230",stroke:INK,"stroke-width":14,"stroke-linecap":"round"});const B=fireAt(br,70,-230,.4);
+ return t=>{const u=t/D,hit=u>.22&&u<.28,fl=E((u-.26)/.1);bolt.setAttribute("opacity",hit?1:0);$("w0").setAttribute("stop-color",hit?"#e8ecf5":"#3c4a63");
+  F(t,fl);G(t,E((u-.35)/.15));place(P.root,200+500*E((u-.4)/.35),1040,.95);P.legF.setAttribute("transform",R(14*Math.sin(t*4)*(u<.75),20,-350));P.legB.setAttribute("transform",R(-14*Math.sin(t*4)*(u<.75),-20,-350));
+  const lift=E((u-.78)/.1);P.arm.setAttribute("transform",R(-40-80*lift,10,-578));br.setAttribute("opacity",lift);B(t,lift);blink(P,t,lift?0:6);};};
+SC.ember=()=>{ wall("#2f3b52","#161d2a","#06080c");hills($("back"),920,"#10151e");el($("front"),"rect",{x:-300,y:1040,width:2700,height:400,fill:INK});
+ const P=standing($("mid"),{coat:1});const br=el(P.arm,"g",{});el(br,"path",{d:"M40 -370 L70 -230",stroke:INK,"stroke-width":14,"stroke-linecap":"round"});const B=fireAt(br,70,-230,.45);
+ const sp=[];for(let i=0;i<18;i++)sp.push(el($("fx"),"circle",{r:5,fill:"#ffb04a",opacity:0}));
+ return t=>{const u=t/D,x=400+900*u;place(P.root,x,1040,1);P.legF.setAttribute("transform",R(15*Math.sin(t*3),20,-350));P.legB.setAttribute("transform",R(-15*Math.sin(t*3),-20,-350));
+  P.arm.setAttribute("transform",R(-120,10,-578));P.body.setAttribute("transform",R(4,0,-20));B(t,.9);blink(P,t,4);
+  sp.forEach((s,i)=>{const a=((t*.9+i/18)%1);s.setAttribute("cx",x+281+30*Math.sin(i*2.3+t)-140*a);s.setAttribute("cy",1040-860-180*a);s.setAttribute("opacity",(1-a)*.9);});};};
+SC.spark=()=>{ wall("#4a3426","#22170f","#080504");
+ const hA=el($("mid"),"g",{}),hB=el($("mid"),"g",{});
+ el(hA,"path",{fill:INK,d:"M-500 120 Q-200 60 -40 40 Q20 30 30 -10 Q30 -60 -30 -70 L-200 -60 Q-400 -40 -500 -40Z"});el(hA,"path",{fill:"#8a8f96",d:"M-60 -120 L60 -130 L80 -40 L-50 -30Z"});   // flint
+ el(hB,"path",{fill:INK,d:"M500 120 Q200 60 40 40 Q-20 30 -30 -10 Q-30 -60 30 -70 L200 -60 Q400 -40 500 -40Z"});el(hB,"path",{fill:"#c9a74a",d:"M-40 -110 Q20 -150 70 -100 Q90 -50 40 -30 Q-30 -20 -50 -60Z"}); // pyrite
+ const nest=el($("mid"),"g",{transform:"translate(960 960)"});for(let i=0;i<14;i++)el(nest,"path",{fill:"none",stroke:"#7a6a4a","stroke-width":5,d:`M${-140+i*20} 0 Q${-60+i*8} ${-60-(i%3)*10} ${140-i*20} -6`});
+ const F=fireAt(nest,0,0,.8);const sp=[];for(let i=0;i<26;i++)sp.push(el($("fx"),"circle",{r:5,fill:"#ffe38a",opacity:0}));
+ const hits=[.18,.36,.54];
+ return t=>{const u=t/D;let k=0;hits.forEach(h=>{const d=u-h;if(d>-.08&&d<.02)k=Math.max(k,1-Math.abs(d+.03)/.05);});
+  hA.setAttribute("transform",`translate(${820+30*k} 560) rotate(${-10+6*k})`);hB.setAttribute("transform",`translate(${1100-60*k} ${520+40*k}) rotate(${12-10*k})`);
+  let ls=-1;hits.forEach(h=>{if(u>h)ls=h;});const sa=ls<0?99:(u-ls)/.06;
+  sp.forEach((s,i)=>{const a=cl(sa),ang=(-.2-i*.12),dist=40+i*16;s.setAttribute("cx",960+Math.cos(ang)*dist*a*3);s.setAttribute("cy",620-Math.sin(ang)*dist*a*1.5+300*a*a);s.setAttribute("opacity",sa<1?(1-a):0);});
+  F(t,E((u-.6)/.3));};};
+SC.oldman=()=>{ interior();const F=fireAt($("mid"),1150,990,1.15);const M=seated($("mid"),{coat:1});place(M.root,-120,40,1);
+ const bn=el(M.fore,"rect",{x:1060,y:780,width:120,height:26,rx:13,fill:BONE});const hump=el(M.torso,"path",{fill:INK,d:"M650 640 Q680 560 760 540 L700 700Z"});
+ return t=>{const u=t/D,c=(t%3.4)/3.4,rc=Math.sin(Math.PI*cl(c/.6)),flare=E((c-.45)/.1)*(1-E((c-.75)/.25));
+  M.arm.setAttribute("transform",R(18*rc,820,600));M.fore.setAttribute("transform",R(10*rc,905,780));bn.setAttribute("opacity",c<.5?1:0);
+  F(t,.65+.35*flare+.15*E((u-.1)/.4));M.torso.setAttribute("transform",R(8,720,860));M.head.setAttribute("transform",R(12,820,520));blink(M,t,10);};};
+SC.marrow=()=>{ interior();const F=fireAt($("mid"),1650,990,.8);const M=seated($("mid"),{coat:1});place(M.root,-100,40,1);
+ el($("mid"),"path",{fill:"#2b2724",d:"M1020 1046 Q1030 960 1110 950 Q1200 950 1210 1046Z"});
+ const b1=el($("mid"),"g",{}),b2=el($("mid"),"g",{});el(b1,"rect",{x:1040,y:925,width:80,height:30,rx:12,fill:BONE});el(b2,"rect",{x:1120,y:925,width:80,height:30,rx:12,fill:BONE});
+ const mw=el($("mid"),"ellipse",{cx:1120,cy:940,rx:14,ry:10,fill:"#f3e2b0",opacity:0});const st=el(M.fore,"circle",{cx:1100,cy:800,r:34,fill:"#55504a"});
+ return t=>{F(t,.7);const c=(t%1.7)/1.7,up=c<.7?E(c/.7):1-E((c-.7)/.12),hitN=Math.floor(t/1.7),open=hitN>=2;
+  M.arm.setAttribute("transform",R(-35*up,820,600));M.fore.setAttribute("transform",R(-30*up+15,905,780));
+  b1.setAttribute("transform",open?R(-14,1080,940):"");b2.setAttribute("transform",open?R(14,1160,940):"");mw.setAttribute("opacity",open?1:0);blink(M,t,6);};};
+SC.women=()=>{ interior();const F=fireAt($("mid"),960,1000,.95);
+ const A=standing($("mid"),{pony:1,dress:1,coat:1}),B=standing($("mid"),{pony:1,dress:1,coat:1}),Cc={};
+ place(A.root,420,1046,.95);place(B.root,1500,1046,.95,true);
+ const bb=bundle($("fx"),0,0,.9);
+ return t=>{const u=t/D,p=E((u-.2)/.5),x=420+150+(1500-150-570)*p,y=1046-560-120*Math.sin(Math.PI*p);F(t,.75);
+  bb.setAttribute("transform",`translate(${x} ${y}) scale(.9)`);A.arm.setAttribute("transform",R(-70*(1-p)-20,10,-578));B.arm.setAttribute("transform",R(-70*p-20,10,-578));
+  A.head.setAttribute("transform",R(10,820,520));B.head.setAttribute("transform",R(10,820,520));blink(A,t,6);blink(B,t+1,6);};};
+SC.spring=()=>{ wall("#f3d9a8","#c49a6c","#4a3a30");
+ el($("glow"),"ellipse",{cx:1500,cy:300,rx:500,ry:260,fill:"#fff2c8",opacity:.6,filter:"url(#soft)"});el($("back"),"circle",{cx:1500,cy:330,r:110,fill:"#fff1d0"});
+ hills($("back"),880,"#8a7a5a");const H=boneDome($("mid"),420,1040,1.0,true);H.door.setAttribute("fill","#3a2a20");
+ el($("front"),"rect",{x:-300,y:1040,width:2700,height:400,fill:INK});for(let i=0;i<20;i++)el($("front"),"path",{fill:INK,d:`M${-100+i*120} 1042 q8 -50 18 -70 q-2 40 6 70Z`});
+ const P=standing($("mid"),{pony:1,dress:1,coat:1});const bb=bundle(P.arm,60,-430,.7);
+ const birds=[0,1,2,3].map(i=>el($("fx"),"path",{fill:"none",stroke:INK,"stroke-width":5,"stroke-linecap":"round"}));
+ return t=>{const u=t/D,w=E(u/.45),lift=E((u-.5)/.2);place(P.root,760+480*w,1040,1);P.legF.setAttribute("transform",R(14*Math.sin(t*3.4)*(w<.98),20,-350));P.legB.setAttribute("transform",R(-14*Math.sin(t*3.4)*(w<.98),-20,-350));
+  P.arm.setAttribute("transform",R(-40-110*lift,10,-578));P.head.setAttribute("transform",R(-18*lift,820,520));blink(P,t,0);
+  birds.forEach((b,i)=>{const x=700+i*160+t*60,y=260+i*40+10*Math.sin(t*2+i),f=14*Math.sin(t*9+i);b.setAttribute("d",`M${x-26} ${y+f*.4} Q${x-12} ${y-10+f} ${x} ${y} Q${x+12} ${y-10+f} ${x+26} ${y+f*.4}`);});};};
+SC.endcard8=()=>{ wall("#2e3c4c","#1a2430","#0b0f14");
+ el($("glow"),"rect",{x:1000,y:240,width:760,height:430,fill:"#ffd23f",opacity:.25,filter:"url(#soft)"});
+ const fr=el($("mid"),"g",{});el(fr,"rect",{x:1020,y:260,width:720,height:405,rx:18,fill:"#9aa6a4",stroke:CREAM,"stroke-width":8});
+ const inner=el(fr,"g",{transform:"translate(1020 260) scale(.375)"});el(inner,"rect",{x:0,y:0,width:1920,height:1080,fill:"#aebcba"});
+ for(let i=0;i<3;i++){const x=200+i*560;el(inner,"path",{fill:"#4a6670",d:`M${x} 880 h260 v26 h-260Z M${x+10} 700 h240 v20 h-240Z`});}
+ const J=seated(inner,{});place(J.root,500,40,1);J.arm.setAttribute("opacity",0);J.head.setAttribute("transform",R(48,820,520));J.torso.setAttribute("transform",R(18,720,860));J.lid.setAttribute("height",26);
+ el(inner,"rect",{x:0,y:1046,width:1920,height:40,fill:INK});
+ const lb=el($("mid"),"text",{x:1380,y:220,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":64,fill:"#ffd23f"});lb.textContent="WATCH NEXT";
+ const sb=el($("mid"),"text",{x:1380,y:730,"text-anchor":"middle","font-family":"Georgia,DejaVu Serif,serif","font-weight":"700","font-size":46,fill:CREAM});sb.textContent="7 DAYS WITHOUT SLEEP";
+ const zz=zText($("fx"));const F=fireAt($("mid"),640,1000,.7);const N=naya($("mid"),{});place(N.root,-420,90,.9);
+ el($("front"),"rect",{x:-300,y:1046,width:2700,height:400,fill:INK});
+ return t=>{F(t,.7);zz(t,1560,600,.3);lb.setAttribute("opacity",.75+.25*Math.sin(t*3));N.head.setAttribute("transform",R(-6+2*Math.sin(t),820,520));blink(N,t,4);};};
+const CAMS8={blizzard:"drift",steppe:"pan",fireout:"in",naya:"in",wind:"pan",sew:"in",cave:"pan",bonehouse:"out",lightning:"drift",ember:"pan",spark:"in",oldman:"in",marrow:"in",women:"drift",spring:"out",endcard8:"drift"};
 const upd=(SC[SCENE]||SC.tripp)();
 const DIR=(SCENE.length%2)?1:-1;
 const CAMS={stapler:"shake",shiver:"shake",car:"shake",blackout:"in",alarm7:"in",mirror:"in",coffee:"in",drawing:"in",photo:"in",missed:"in",walls:"drift",
  nightshift:"drift",fall:"out",couchfall:"out",party:"pan",route:"pan",bikewindow:"in",euphoria:"pan",redlight:"pan",bet:"out",miacall:"drift",endcard:"drift",dog:"drift"};
-const CAM=Q.get("cam")||CAMS[SCENE]||(SCENE.length%3==0?"out":"in");
+const CAM=Q.get("cam")||CAMS[SCENE]||CAMS8[SCENE]||(SCENE.length%3==0?"out":"in");
 window.seek=t=>{const u=E(t/D);let z=1+0.07*u,dx=DIR*36*(u-.5),jx=0,jy=0,rot=0;
  if(CAM=="in"){z=1+0.11*u;dx=DIR*24*(u-.5);}
  else if(CAM=="out"){z=1.12-0.11*u;dx=-DIR*24*(u-.5);}
@@ -4829,7 +5009,7 @@ class Reader:
             if len(b) < W*H*3: break
             self.last = Image.frombytes("RGB", (W, H), b); self.n += 1
         return self.last
-OUTV = os.path.join(WORK, "episode7_full.mp4" if FULL_RUN else "episode7_test.mp4")   # проба не затирает полное видео
+OUTV = os.path.join(WORK, f"episode{EP}_full.mp4" if FULL_RUN else f"episode{EP}_test.mp4")   # проба не затирает полное видео
 if VERT:
     OUTV = os.path.join(WORK, f"_vert_{VERT['name']}.mp4")
     wavfile.write(os.path.join(WORK, "_silence.wav"), 24000, np.zeros(int(24000*(VT1 - VT0 + 30)), np.int16))
@@ -4933,8 +5113,11 @@ def hud_img(v, glow, alpha):
     if key_ in HUDC: return HUDC[key_]
     from PIL import ImageDraw, ImageFilter
     s_ = SCL; bh = int(24*s_); pad = int(16*s_)
-    day = min(7, int(v // 24) + 1); hrs = int(round(v)); t1, dt_ = f"AWAKE {hrs} H", f"DAY {day}"
-    _d0 = ImageDraw.Draw(Image.new("RGBA", (8, 8))); w1 = _d0.textbbox((0, 0), "AWAKE 888 H", font=HUD_F1)[2]; w2 = _d0.textbbox((0, 0), "DAY 8", font=HUD_F1)[2]
+    HC = globals().get("HUD_CFG") or {}
+    VMAX, NSEG = HC.get("max", 168), HC.get("seg", 7); per = VMAX/NSEG
+    day = min(NSEG, int(v // per) + 1); hrs = int(round(v))
+    t1, dt_ = HC.get("left", "AWAKE {v} H").format(v=hrs, seg=day), HC.get("right", "DAY {seg}").format(v=hrs, seg=day)
+    _d0 = ImageDraw.Draw(Image.new("RGBA", (8, 8))); w1 = _d0.textbbox((0, 0), HC.get("left", "AWAKE {v} H").format(v=888, seg=8), font=HUD_F1)[2]; w2 = _d0.textbbox((0, 0), dt_ + "8", font=HUD_F1)[2]
     bw = max(int(330*s_), w1 + w2 + int(30*s_))                               # коробка подстраивается под ширину шрифта
     im = Image.new("RGBA", (bw + 2*pad, int(104*s_)), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=int(16*s_), fill=(10, 16, 18, 175))
@@ -4943,13 +5126,13 @@ def hud_img(v, glow, alpha):
     d.text((im.width - pad - tw, int(10*s_)), dt_, font=HUD_F1, fill=(242, 193, 78, 255))
     x0, y0 = pad, int(56*s_)
     d.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=bh//2, fill=(40, 46, 48, 255))
-    u = max(0.0, min(1.0, v/168)); c0, c1 = np.array([63, 182, 176]), np.array([232, 74, 58])
-    col = tuple(int(x) for x in (c0 + (c1 - c0)*min(1.0, v/150))) + (255,)
+    u = max(0.0, min(1.0, v/VMAX)); c0, c1 = np.array(HC.get("c0", (63, 182, 176))), np.array(HC.get("c1", (232, 74, 58)))
+    col = tuple(int(x) for x in (c0 + (c1 - c0)*min(1.0, v/(VMAX*0.9)))) + (255,)
     if u > 0.004: d.rounded_rectangle([x0, y0, x0 + max(bh, int(bw*u)), y0 + bh], radius=bh//2, fill=col)
-    for k_ in range(1, 7):
-        xx = x0 + int(bw*k_/7); d.line([xx, y0 + 2, xx, y0 + bh - 2], fill=(10, 16, 18, 255), width=max(2, int(3*s_)))
-    for k_ in range(7):
-        xx = x0 + int(bw*(k_ + 0.5)/7); lb = str(k_ + 1); tw = d.textbbox((0, 0), lb, font=HUD_F2)[2]
+    for k_ in range(1, NSEG):
+        xx = x0 + int(bw*k_/NSEG); d.line([xx, y0 + 2, xx, y0 + bh - 2], fill=(10, 16, 18, 255), width=max(2, int(3*s_)))
+    for k_ in range(NSEG):
+        xx = x0 + int(bw*(k_ + 0.5)/NSEG); lb = (HC.get("ticks") or [str(i + 1) for i in range(NSEG)])[k_]; tw = d.textbbox((0, 0), lb, font=HUD_F2)[2]
         d.text((xx - tw//2, y0 + bh + int(1*s_)), lb, font=HUD_F2, fill=(242, 193, 78, 255) if k_ + 1 == day else (150, 150, 140, 255))
     if glow > 0.01:                                                          # вспышка при переходе на новые часы
         g = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(g).rounded_rectangle([x0 - 6, y0 - 6, x0 + max(bh, int(bw*u)) + 6, y0 + bh + 6], radius=bh, fill=col[:3] + (int(200*glow),))

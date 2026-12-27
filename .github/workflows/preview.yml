@@ -2,6 +2,11 @@ name: Проверка графиков (служебная)
 
 on:
   workflow_dispatch:
+    inputs:
+      episode:
+        description: "Номер выпуска"
+        required: false
+        default: "8"
 
 permissions:
   contents: write
@@ -13,6 +18,7 @@ jobs:
     env:
       PIP_CONSTRAINT: ${{ github.workspace }}/constraints.txt
       IN_DIR: ${{ github.workspace }}
+      EPISODE: ${{ github.event.inputs.episode || '8' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
