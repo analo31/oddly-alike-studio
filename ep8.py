@@ -5,9 +5,9 @@ HUD_CFG = {"max": 180, "seg": 6, "left": "WINTER · DAY {v}", "right": "−20°C
            "ticks": ["NOV", "DEC", "JAN", "FEB", "MAR", "APR"], "c0": (120, 170, 220), "c1": (242, 179, 90)}
 
 BROLL_EP = {"blizzard": "snow storm blizzard", "wind": "snow wind storm", "naya": "campfire night snow", "sew": "leather sewing",
-            "cave": "cave interior", "bonehouse": "mammoth skeleton", "lightning": "lightning strike", "ember": "torch fire night",
+            "bonehouse": "mammoth skeleton", "lightning": "lightning strike", "ember": "torch fire night",
             "oldman": "campfire embers", "marrow": "stone tools", "women": "campfire night", "mammoth": "mammoth", "steppe": "snowy steppe"}
-NOSTOCK_EP = ("sil_fireout", "sil_spark", "sil_endcard8", "sil_spring")
+NOSTOCK_EP = ("sil_fireout", "sil_spark", "sil_endcard8", "sil_spring", "sil_cave")
 
 MUSIC_KW = {"eerie": r"wind|blizzard|dark|freez|minus|ice\b|storm|lightning|night",
             "sad": r"won't see|never|died|death|half of|gone\b|alone",
@@ -41,7 +41,7 @@ _RAW = [
 ("Scientists found the proof in a very strange place: lice.", "sly", 1, "lean", G_("big", text="LICE", sub="THE STRANGEST CLUE"), 10),
 ("Head lice live in hair. Body lice live in clothes. And by reading their DNA, researchers worked out when the clothing lice split off. About a hundred and seventy thousand years ago.", "thinking", 1, "nod", G_("timeline", value=170, unit="THOUSAND YEARS AGO", marks=((170, "CLOTHES APPEAR", YEL),), label="LICE DNA"), 12),
 ("Which means people were wearing clothes long before Naya was born.", "calm", 0, "idle", S_("sew"), 14),
-("By her time, clothes were serious technology. People carved needles out of bone, with an eye for the thread. The oldest are around forty thousand years old.", "thinking", 0, "idle", R_("bone needle museum"), 16),
+("By her time, clothes were serious technology. People carved needles out of bone, with an eye for the thread. The oldest are around forty thousand years old.", "thinking", 0, "idle", S_("sew"), 16),
 ("Naya's family wears fitted clothes in layers. A soft inner layer, fur on top, hoods, boots, mittens. Fur turned inward where it's coldest.", "calm", 0, "idle", S_("sew"), 18),
 ("So the first answer is simple: they dressed better than you think.", "happy", 1, "nod", G_("list", items=("NAKED", "COLD CAVES", "NO FIRE"), strike_n=1), 20),
 "---",
@@ -49,7 +49,7 @@ _RAW = [
 ("Second myth: everyone lived in caves.", "sly", 1, "nod", G_("list", items=("COLD CAVES",), strike_n=1), 25),
 ("Caves were used, and they had a secret. Deep inside, a cave keeps almost the same temperature all year round. And the wind can't get in.", "thinking", 0, "idle", S_("cave"), 26),
 ("Outside: minus twenty. Deep inside: around freezing at worst. Cold, but survivable.", "thinking", 1, "nod", G_("thermo", a=-20, b=0, label="OUTSIDE → DEEP IN A CAVE"), 26),
-("Some caves were used again and again for thousands of years. Generation after generation came back to the same shelter.", "calm", 0, "idle", R_("cave entrance"), 27),
+("Some caves were used again and again for thousands of years. Generation after generation came back to the same shelter.", "calm", 0, "idle", S_("cave"), 27),
 ("But out on the open steppe, there are almost no caves. So Naya's people did something wild.", "sly", 0, "idle", S_("steppe"), 28),
 ("They built houses out of mammoths.", "surprised", 0, "idle", S_("bonehouse"), 30),
 ("Jaws, tusks and leg bones stacked into a dome, covered with hides and earth, with a fire in the middle. Archaeologists have found the remains of houses like this in Ukraine.", "thinking", 0, "idle", R_("mammoth skeleton museum"), 30),
@@ -84,6 +84,7 @@ _RAW = [
 ("Which brings us back to night sixty.", "serious", 0, "idle", S_("fireout"), 60),
 ("A storm has been blowing for three days. The fuel is wet. The fire is down to a few red coals.", "serious", 0, "idle", S_("fireout"), 60),
 ("Naya holds her son inside her clothes, skin to skin. Her body is now his only heater.", "serious", 0, "idle", S_("naya"), 60),
+("He cries for a while. Then he goes quiet. And in this cold, quiet is worse.", "serious", 0, "idle", S_("fireout"), 60),
 ("And then the oldest woman in the group takes out two stones. One flint. One pyrite.", "neutral", 0, "idle", S_("spark"), 60),
 ("Strike. Nothing. Strike. A spark lands on dry grass from her pouch. She blows. Once. Twice.", "serious", 0, "idle", S_("spark"), 60),
 ("And the house fills with light again.", "happy", 0, "idle", S_("oldman"), 61),
@@ -101,6 +102,14 @@ _RAW = [
 ("It's an average. And it's dragged down by children. Close to half of children in hunter-gatherer groups never reached adulthood.", "serious", 1, "nod", G_("lifespan", label="HOW LONG THEY LIVED"), 110),
 ("But if you made it through childhood, the picture changes. Studies of hunter-gatherers show the risk of dying stays almost flat until about forty, and many people lived into their sixties and seventies.", "thinking", 1, "nod", G_("lifespan", label="SURVIVED CHILDHOOD → OFTEN 60+", adult=True), 120),
 ("And the old ones weren't a burden. They remembered where the herds went in a bad winter. They kept the fire. They held the babies.", "calm", 0, "idle", S_("oldman"), 130),
+"---",
+# ---- НЕАНДЕРТАЛЬЦЫ ----
+("And Naya's people weren't the only humans to face the ice. Neanderthals lived through ice ages in Europe for hundreds of thousands of years.", "thinking", 0, "idle", S_("steppe"), 132),
+("They were built for it. Shorter, stockier bodies that lose less heat. Enormous strength. They made fire and tools too.", "thinking", 1, "nod", G_("big", text="NEANDERTHALS", sub="BUILT FOR THE COLD"), 134),
+("And yet, around forty thousand years ago, they disappeared. While people like Naya made it through the worst of the Ice Age.", "serious", 1, "nod", G_("big", text="GONE ≈ 40,000 YEARS AGO", sub="WHY THEM — AND NOT US?"), 135),
+("Scientists still argue about why. One leading idea is about connections. Groups like Naya's were linked to other groups across huge distances. They traded, shared, and married between groups.", "thinking", 0, "idle", S_("women"), 136),
+("Shell beads from Ice Age sites have turned up hundreds of kilometers from the coast they came from.", "calm", 0, "idle", S_("sew"), 137),
+("So in a bad winter, they had somewhere to go, and someone to help. In the Ice Age, friends were a survival tool.", "happy", 1, "nod", G_("big", text="FRIENDS", sub="A SURVIVAL TOOL"), 138),
 ("Naya is a fictional character. But everything about her world comes from real research.", "neutral", 1, "nod", G_("fiction", who="NAYA"), 140),
 "---",
 # ---- ВЕСНА И КОНЦОВКА ----
