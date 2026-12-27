@@ -2027,15 +2027,15 @@ def tpl_lifespan(sc, z, w, label=None, adult=False):
     X = lambda a_: Wd*a_/80; Y = lambda p_: Hd*p_
     ax = VGroup(Line(o, o + RIGHT*Wd, color=GREY_B, stroke_width=4), Line(o, o + UP*Hd, color=GREY_B, stroke_width=4))
     tk = VGroup(*[fit(T(str(a_), 24, GREY_B, MEDIUM), 0.6).move_to(o + RIGHT*X(a_) + DOWN*0.35) for a_ in (0, 20, 40, 60, 80)])
-    yl = fit(T("STILL ALIVE", 22, GREY_B, MEDIUM), 2.0).next_to(o + UP*Hd, RIGHT, buff=0.15)
-    xl = fit(T("AGE", 22, GREY_B, MEDIUM), 1.0).next_to(o + RIGHT*Wd, UP, buff=0.15)
+    yl = fit(T("STILL ALIVE", 22, GREY_B, MEDIUM), 2.0).next_to(o + UP*Hd, UP, buff=0.12, aligned_edge=LEFT)
+    xl = fit(T("AGE", 22, GREY_B, MEDIUM), 1.0).next_to(o + RIGHT*Wd, DOWN, buff=0.12)
     pts = [(0, 1.0), (1, 0.82), (5, 0.68), (15, 0.57), (25, 0.53), (40, 0.47), (50, 0.39), (60, 0.27), (70, 0.13), (80, 0.03)]
     cv = VMobject(color=TEAL, stroke_width=8).set_points_smoothly([o + RIGHT*X(a_) + UP*Y(p_) for a_, p_ in pts])
     sc.play(Create(ax), FadeIn(tk), FadeIn(yl), FadeIn(xl), run_time=0.4)
     sc.play(Create(cv), run_time=1.8, rate_func=rate_functions.ease_in_out_sine)
     if not adult:
         kid = Polygon(o, o + UP*Y(1.0), o + RIGHT*X(15) + UP*Y(0.57), o + RIGHT*X(15), fill_color=CORAL, fill_opacity=0.35, stroke_width=0)
-        tx = fit(T("CHILDHOOD", 28, CORAL), X(15) + 1.2).next_to(o + RIGHT*X(7.5) + UP*Y(1.0), UP, buff=0.12)
+        tx = fit(T("CHILDHOOD", 28, CORAL), 2.2).move_to(o + RIGHT*(X(16) + 1.1) + UP*Y(0.85))
         av = DashedLine(o + RIGHT*X(30), o + RIGHT*X(30) + UP*Hd*0.95, color=YEL, stroke_width=4)
         at = fit(T("AVERAGE ≈ 30", 30, YEL), w*0.35).next_to(av.get_top(), RIGHT, buff=0.15)
         sc.play(FadeIn(kid), FadeIn(tx), run_time=0.6); sc.play(Create(av), FadeIn(at), run_time=0.6)
