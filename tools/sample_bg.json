@@ -1,7 +1,33 @@
 [
- {"name": "ref_naya", "w": 1024, "h": 1024, "prompt": "character reference portrait: Naya, a 19-year-old ice age hunter-gatherer woman, dark brown skin tone with warm undertone, long black hair in two thick braids, dark eyes, small bone bead necklace, wearing a hooded parka of brown reindeer hide with a pale grey wolf-fur trimmed hood, fur mittens, leather boots, holding a baby wrapped in white fox fur, three-quarter view, plain dark blue background"},
- {"name": "ref_ama", "w": 1024, "h": 1024, "prompt": "character reference portrait: Ama, an old ice age woman of about 58, deeply lined kind face, long grey hair with a leather band, wearing a long dark brown bear-fur cloak over a hide tunic, carved bone pendant, three-quarter view, plain dark blue background"},
- {"name": "night60", "refs": ["ref_naya"], "prompt": "the woman from image 0 with her baby, inside a small dark dome hut whose walls are made of stacked mammoth jaw bones and curved mammoth tusks covered with hides, at night. She kneels by the low entrance and scratches a short line with a sharp flint into a long pale mammoth bone covered with simple short scratched lines. The hearth fire behind her has burned down to glowing red embers. Snow blows in at the entrance"},
- {"name": "ama_spark", "refs": ["ref_ama", "ref_naya"], "prompt": "the old woman from image 0 strikes a grey flint against a golden pyrite stone over a small nest of dry grass, bright sparks flying, inside a dark dome hut of mammoth bones and hides at night; the young woman from image 1 holds her baby and watches anxiously; their faces lit by the sparks"},
- {"name": "blizzard", "prompt": "wide shot: a small lonely dome hut built of stacked mammoth jaw bones and long curved mammoth tusks, covered with hides and snow, standing on a vast snowy steppe at night in a raging blizzard, warm orange light glowing from its low entrance, distant low hills"}
+ {
+  "name": "ref_naya",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "character reference, full body: Naya, an adult 19-year-old ice age hunter-gatherer woman with realistic adult proportions (not chibi, not a child), slender face, warm brown skin, long black hair in two thick braids, dark serious eyes, small bone bead necklace, wearing a hooded parka of brown reindeer hide with a grey wolf-fur trimmed hood, fur mittens, leather boots; she holds a newborn human baby swaddled in tan hide with the baby's small human face clearly visible; three-quarter view, plain dark blue background"
+ },
+ {
+  "name": "ref_ama",
+  "w": 1024,
+  "h": 1024,
+  "prompt": "character reference portrait: Ama, an old ice age woman of about 58, deeply lined kind face, long grey hair with a leather band, wearing a long dark brown bear-fur cloak over a hide tunic, carved bone pendant, three-quarter view, plain dark blue background"
+ },
+ {
+  "name": "night60",
+  "refs": [
+   "ref_naya"
+  ],
+  "prompt": "the woman from image 0, holding her swaddled newborn human baby against her chest with one arm,, inside a small dark dome hut whose walls are made of stacked mammoth jaw bones and curved mammoth tusks covered with hides, at night. She kneels by the low entrance and scratches a short line with a sharp flint into a long pale mammoth bone covered with simple short scratched lines. The hearth fire behind her has burned down to glowing red embers. Snow blows in at the entrance"
+ },
+ {
+  "name": "ama_spark",
+  "refs": [
+   "ref_ama",
+   "ref_naya"
+  ],
+  "prompt": "the old woman from image 0 strikes a grey flint against a golden pyrite stone over a small nest of dry grass, bright sparks flying, inside a dark dome hut of mammoth bones and hides at night; the young woman from image 1 holds her swaddled newborn human baby and watches anxiously; their faces lit by the sparks"
+ },
+ {
+  "name": "blizzard",
+  "prompt": "wide shot: a small lonely dome hut built of stacked mammoth jaw bones and long curved mammoth tusks, covered with hides and snow, standing on a vast snowy steppe at night in a raging blizzard, warm orange light glowing from its low entrance, distant low hills"
+ }
 ]
