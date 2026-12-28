@@ -1,0 +1,19 @@
+name: Фоны (иллюстрации)
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "json-файл с описаниями фонов"
+        required: false
+        default: "tools/sample_bg.json"
+permissions:
+  contents: write
+jobs:
+  bg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/bggen.py "${{ github.event.inputs.jobs }}" /tmp/bg
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git checkout --orphan backgrounds && git rm -rq --cached . && rm -rf -- ./* .github && cp /tmp/bg/*.jpg . && git add *.jpg && git commit -qm bg && git push -f origin backgrounds
