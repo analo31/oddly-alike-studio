@@ -1516,7 +1516,7 @@ def bot_icon(color, s=1.0):
     ant = VGroup(Line([0, 0.5, 0], [0, 0.8, 0], color=OUTL, stroke_width=4), Dot([0, 0.85, 0], radius=0.08, color=YEL))
     return VGroup(head, eyes, ant).scale(s)
 def lab6(sc, z, w, label):
-    if label: sc.play(FadeIn(label_at(z, w, label, 2.45, 36), shift=DOWN*0.15), run_time=0.3)
+    if label: sc.play(FadeIn(label_at(z, w, label, 2.25, 36), shift=DOWN*0.15), run_time=0.3)
 def pulse(m, k=1.18):
     return m.animate(rate_func=there_and_back).scale(k)
 

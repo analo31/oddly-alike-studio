@@ -7,7 +7,7 @@ HUD_CFG = {"max": 180, "seg": 6, "left": "WINTER · DAY {v}", "right": "−20°C
 BROLL_EP = {"blizzard": "snow storm blizzard", "wind": "snow wind storm", "naya": "campfire night snow", "sew": "leather sewing",
             "bonehouse": "mammoth skeleton", "lightning": "lightning strike", "ember": "torch fire night",
             "oldman": "campfire embers", "marrow": "stone tools", "women": "campfire night", "mammoth": "mammoth", "steppe": "snowy steppe"}
-NOSTOCK_EP = ("sil_fireout", "sil_spark", "sil_endcard8", "sil_spring", "sil_cave")
+NOSTOCK_EP = ("sil_fireout", "sil_spark", "sil_endcard8", "sil_spring", "sil_cave", "sil_sew", "sil_lightning", "sil_marrow", "sil_ember", "sil_steppe", "sil_women")   # в древности не должно быть современных вещей в стоке
 
 MUSIC_KW = {"eerie": r"wind|blizzard|dark|freez|minus|ice\b|storm|lightning|night",
             "sad": r"won't see|never|died|death|half of|gone\b|alone",
