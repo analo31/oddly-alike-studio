@@ -1,18 +1,25 @@
-# Генерация фоновых иллюстраций бесплатной нейросетью (Pollinations, без ключа).
-import os, sys, json, time, urllib.parse, urllib.request
-STYLE = ("painterly storybook illustration, gouache and soft brush texture, cinematic wide shot, "
-         "deep cold blue night shadows with warm amber firelight, muted rich palette, detailed, "
-         "ice age, no people, no animals, no text, no letters, no watermark")
-def gen(prompt, out, seed=7, w=1920, h=1080):
-    q = urllib.parse.quote(prompt + ", " + STYLE)
-    url = f"https://image.pollinations.ai/prompt/{q}?width={w}&height={h}&seed={seed}&nologo=true&model=flux"
-    for k in range(4):
+# Иллюстрации кадров через Cloudflare Workers AI (бесплатно 10 000 нейронов в день). Токен — из секрета CF_API_TOKEN.
+import os, sys, json, time, base64, urllib.request
+TOK = os.environ["CF_API_TOKEN"]
+def api(path, data=None):
+    req = urllib.request.Request("https://api.cloudflare.com/client/v4" + path, headers={"Authorization": "Bearer " + TOK, "Content-Type": "application/json"},
+                                 data=json.dumps(data).encode() if data is not None else None)
+    with urllib.request.urlopen(req, timeout=240) as r: return json.loads(r.read())
+ACC = os.environ.get("CF_ACCOUNT_ID") or api("/accounts")["result"][0]["id"]
+STYLE = ("hand-painted storybook illustration, like a frame from a hand-painted 2D animated film, gouache with visible soft brush strokes, "
+         "deep blue cold shadows and warm amber firelight, rich but muted palette, cinematic composition, expressive, no text, no letters, no watermark")
+def gen(prompt, out, seed=7, model="@cf/black-forest-labs/flux-1-schnell", w=1344, h=768):
+    body = {"prompt": prompt + ". " + STYLE, "seed": seed, "steps": 8 if "schnell" in model else 25}
+    if "schnell" not in model: body.update(width=w, height=h)
+    for k in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "oddly-alike"}), timeout=180) as r:
-                open(out, "wb").write(r.read()); print("ok", out, os.path.getsize(out)); return True
-        except Exception as e:
-            print("retry", k, e); time.sleep(15 + 15*k)
+            r = api(f"/accounts/{ACC}/ai/run/{model}", body); img = r["result"]["image"]
+            open(out, "wb").write(base64.b64decode(img)); print("ok", out, model, os.path.getsize(out)); return True
+        except urllib.error.HTTPError as e: print("err", model, e.code, e.read()[:300]); time.sleep(5)
+        except Exception as e: print("err", model, e); time.sleep(5)
     return False
 if __name__ == "__main__":
     jobs = json.load(open(sys.argv[1])); os.makedirs(sys.argv[2], exist_ok=True)
-    for name, p in jobs.items(): gen(p, os.path.join(sys.argv[2], name + ".jpg"))
+    models = (os.environ.get("MODELS") or "@cf/black-forest-labs/flux-1-schnell").split(",")
+    for name, p in jobs.items():
+        for m in models: gen(p, os.path.join(sys.argv[2], f"{name}__{m.split('/')[-1]}.jpg"), model=m)
